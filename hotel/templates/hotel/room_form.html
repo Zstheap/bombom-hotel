@@ -1,0 +1,167 @@
+{% extends "hotel/admin_base.html" %}
+{% block title %}{{ title|default:"Room Form" }} | BOMBOM HOTEL{% endblock %}
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <a class="text-decoration-none small" href="{% url 'manage_rooms' %}">← Back to Manage Rooms</a>
+    <h3 class="fw-bold mb-0 mt-1">{{ title|default:"Room Form" }}</h3>
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" id="roomMainForm">
+  {% csrf_token %}
+  <input type="hidden" name="cropped_room_image" id="croppedRoomImageInput">
+  <div class="row g-4">
+    <!-- Left Column: Room Info + Amenities -->
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-3">Room Details &amp; Price</h5>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">{{ form.number.label }}</label>
+            {{ form.number }}
+            {% for err in form.number.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">{{ form.room_type.label }}</label>
+            {{ form.room_type }}
+            {% for err in form.room_type.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">{{ form.custom_price.label }}</label>
+            {{ form.custom_price }}
+            <div class="form-text">{{ form.custom_price.help_text }}</div>
+            {% for err in form.custom_price.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">{{ form.description.label }}</label>
+            {{ form.description }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold d-block mb-2">Amenities (Tick to include)</label>
+            <div class="row g-2">
+              {% for name, icon in room_amenity_choices %}
+              <div class="col-sm-6">
+                <label class="d-flex align-items-center gap-2 p-2 border rounded small" style="cursor:pointer;">
+                  <input class="form-check-input mt-0" type="checkbox" name="amenities_selected" value="{{ name }}" {% if name in form.amenities_selected.value %}checked{% endif %}>
+                  <i class="bi {{ icon }} text-primary"></i>
+                  <span>{{ name }}</span>
+                </label>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="form-check mb-3">
+            {{ form.is_active }}
+            <label class="form-check-label fw-semibold" for="{{ form.is_active.id_for_label }}">Active (Available for booking)</label>
+          </div>
+          <button type="submit" class="btn btn-booking w-100 py-2 fw-semibold">Save Room</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Cover Image Cropper + Gallery -->
+    <div class="col-lg-6 d-flex flex-column gap-4">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-1">Main Cover Photo (Zoom &amp; Crop)</h5>
+          <p class="small text-muted mb-3">Choose a photo, drag to reposition, and zoom to crop the cover image.</p>
+          {% if room and room.image %}
+          <div class="mb-3" id="currentCoverWrap">
+            <div class="small text-muted mb-1">Current cover photo:</div>
+            <img src="{{ room.image.url }}" class="img-fluid rounded border" style="max-height:240px;width:100%;object-fit:cover;" alt="Room {{ room.number }}">
+          </div>
+          {% endif %}
+          <input type="file" id="roomImgInput" accept="image/*" class="form-control mb-3">
+          <div id="roomCropperWrap" class="d-none">
+            <div class="border rounded overflow-hidden mx-auto shadow-sm" style="width:360px;height:270px;max-width:100%;cursor:grab;">
+              <canvas id="roomCropCanvas" width="360" height="270"></canvas>
+            </div>
+            <div class="mt-2">
+              <label class="form-label small fw-semibold">Zoom: <span id="roomZoomLabel">1.0x</span></label>
+              <input type="range" id="roomZoomSlider" class="form-range" min="1" max="3" step="0.05" value="1">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-1">Room Gallery Photos</h5>
+          <p class="small text-muted mb-3">Upload additional photos for the room carousel.</p>
+          <input type="file" name="gallery_images" multiple accept="image/*" class="form-control mb-3">
+          {% if room and room.gallery.all %}
+            <div class="row g-2">
+              {% for gi in room.gallery.all %}
+              <div class="col-4">
+                <div class="border rounded p-1 text-center bg-body-tertiary">
+                  <img src="{{ gi.image.url }}" class="rounded mb-1" style="width:100%;height:70px;object-fit:cover;">
+                  <button type="submit" formaction="{% url 'delete_room_image' gi.id %}" formmethod="post" class="btn btn-sm btn-outline-danger w-100 py-0" style="font-size:0.75rem;" onclick="return confirm('Remove this photo?');">Remove</button>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="small text-muted">No gallery photos uploaded yet.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<script>
+(function() {
+  const input = document.getElementById("roomImgInput");
+  const wrap = document.getElementById("roomCropperWrap");
+  const canvas = document.getElementById("roomCropCanvas");
+  const ctx = canvas.getContext("2d");
+  const zoomSlider = document.getElementById("roomZoomSlider");
+  const zoomLabel = document.getElementById("roomZoomLabel");
+  const hidden = document.getElementById("croppedRoomImageInput");
+  const form = document.getElementById("roomMainForm");
+  let img = new Image(), hasNew = false;
+  let scale = 1, baseScale = 1, offsetX = 0, offsetY = 0;
+  let dragging = false, startX = 0, startY = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!img.width) return;
+    const s = baseScale * scale, w = img.width * s, h = img.height * s;
+    ctx.drawImage(img, (canvas.width - w) / 2 + offsetX, (canvas.height - h) / 2 + offsetY, w, h);
+  }
+  input.addEventListener("change", function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      img = new Image();
+      img.onload = function() {
+        baseScale = Math.max(canvas.width / img.width, canvas.height / img.height);
+        scale = 1; offsetX = 0; offsetY = 0;
+        zoomSlider.value = "1"; zoomLabel.textContent = "1.0x";
+        hasNew = true; wrap.classList.remove("d-none"); draw();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  zoomSlider.addEventListener("input", function() {
+    scale = parseFloat(zoomSlider.value); zoomLabel.textContent = scale.toFixed(1) + "x"; draw();
+  });
+  canvas.addEventListener("mousedown", function(e) {
+    dragging = true; startX = e.clientX - offsetX; startY = e.clientY - offsetY;
+  });
+  window.addEventListener("mousemove", function(e) {
+    if (!dragging) return;
+    offsetX = e.clientX - startX; offsetY = e.clientY - startY; draw();
+  });
+  window.addEventListener("mouseup", function() { dragging = false; });
+  form.addEventListener("submit", function(e) {
+    const submitter = e.submitter;
+    if (hasNew && (!submitter || !submitter.hasAttribute("formaction"))) {
+      hidden.value = canvas.toDataURL("image/jpeg", 0.9);
+    }
+  });
+})();
+</script>
+{% endblock %}

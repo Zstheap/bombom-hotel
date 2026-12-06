@@ -1,0 +1,129 @@
+{% extends "hotel/admin_base.html" %}
+{% block title %}Reservations | BOMBOM HOTEL{% endblock %}
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h3 class="fw-bold mb-0">Reservations &amp; Booking List</h3>
+    <p class="small text-muted mb-0">Search, filter, inspect QR passes, and update guest check-in / check-out status</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'room_calendar' %}">📅 Room Calendar</a>
+    {% if staff_caps.dashboard %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'admin_dashboard' %}">Back to Dashboard</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" id="resFilterForm" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold">Search (ID / Guest / Room)</label>
+        <input class="form-control form-control-sm" name="q" id="resSearchInput" value="{{ q }}" placeholder="e.g. 6, alice, S001">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Status</label>
+        <select class="form-select form-select-sm" name="status" id="resStatusSelect">
+          <option value="">All Status</option>
+          {% for code, label in status_choices %}
+            <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Check-in Date</label>
+        <input class="form-control form-control-sm" type="date" name="date" id="resDateInput" value="{{ date_filter }}">
+      </div>
+      <div class="col-md-1">
+        <a class="btn btn-sm btn-outline-secondary w-100" href="{% url 'admin_reservations' %}">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm" id="resTableWrap">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Guest</th>
+          <th>Room</th>
+          <th>Check-in</th>
+          <th>Check-out</th>
+          <th>Guests</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Update</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td class="fw-bold">#{{ b.id }}</td>
+          <td>{{ b.member.first_name|default:b.member.username }} <div class="small text-muted">@{{ b.member.username }}</div></td>
+          <td>{{ b.room.number }} <div class="small text-muted">{{ b.room.room_type.name }}</div></td>
+          <td class="small">{{ b.check_in }}</td>
+          <td class="small">{{ b.check_out }}</td>
+          <td>{{ b.guests }}</td>
+          <td class="fw-semibold">RM {{ b.total }}</td>
+          <td>
+            <span class="badge {% if b.status == 'PAID' or b.status == 'CHECKED_IN' or b.status == 'CHECKED_OUT' %}bg-success{% elif b.status == 'PENDING' %}bg-warning text-dark{% elif b.status == 'NO_SHOW' %}bg-dark{% else %}bg-secondary{% endif %}">
+              {{ b.get_status_display }}
+            </span>
+          </td>
+          <td>
+            <form method="post" action="{% url 'admin_booking' b.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="admin_reservations">
+              <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                {% for code, label in b.status_options %}
+                  <option value="{{ code }}" {% if b.status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </form>
+          </td>
+          <td><a class="btn btn-sm btn-outline-primary" href="{% url 'booking_detail' b.id %}">View</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="10" class="text-center text-muted py-4">No matching reservations found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function() {
+  const form = document.getElementById("resFilterForm");
+  const wrap = document.getElementById("resTableWrap");
+  const searchInput = document.getElementById("resSearchInput");
+  const statusSelect = document.getElementById("resStatusSelect");
+  const dateInput = document.getElementById("resDateInput");
+  let timer = null;
+
+  function applyLiveFilter() {
+    const params = new URLSearchParams(new FormData(form));
+    const url = window.location.pathname + "?" + params.toString();
+    fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } })
+      .then(r => r.text())
+      .then(html => {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const nextWrap = doc.getElementById("resTableWrap");
+        if (nextWrap) {
+          wrap.innerHTML = nextWrap.innerHTML;
+          window.history.replaceState({}, "", url);
+        }
+      });
+  }
+
+  searchInput.addEventListener("input", function() {
+    clearTimeout(timer);
+    timer = setTimeout(applyLiveFilter, 250);
+  });
+  statusSelect.addEventListener("change", applyLiveFilter);
+  dateInput.addEventListener("change", applyLiveFilter);
+})();
+</script>
+{% endblock %}

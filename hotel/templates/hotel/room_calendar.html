@@ -1,0 +1,138 @@
+{% extends "hotel/admin_base.html" %}
+{% block title %}Room Availability Calendar | BOMBOM HOTEL{% endblock %}
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h3 class="fw-bold mb-0">Room Availability Calendar</h3>
+    <p class="small text-muted mb-0">Click any green cell to create a quick booking or block a date</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="?start={{ prev_start }}">← Prev 7d</a>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'room_calendar' %}">Today</a>
+    <a class="btn btn-sm btn-outline-secondary" href="?start={{ next_start }}">Next 7d →</a>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3 small">
+  <span class="badge bg-success-subtle text-success border">Available (+)</span>
+  <span class="badge bg-warning text-dark">Pending</span>
+  <span class="badge bg-primary">Paid</span>
+  <span class="badge bg-info text-dark">Checked in</span>
+  <span class="badge bg-danger">Blocked Date</span>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-bordered table-sm align-middle text-center mb-0">
+      <thead>
+        <tr>
+          <th class="text-start px-3" style="min-width:130px;">Room</th>
+          {% for d in days %}
+            <th style="min-width:74px;" class="small">
+              <div>{{ d|date:"D" }}</div>
+              <div class="fw-bold">{{ d|date:"m/d" }}</div>
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="text-start px-3 fw-bold">
+            {{ row.room.number }}
+            <div class="small fw-normal text-muted">{{ row.room.room_type.name }}</div>
+          </td>
+          {% for cell in row.cells %}
+            {% if cell.blocked %}
+              <td class="bg-danger text-white small">
+                <form method="post" action="{% url 'calendar_quick_action' %}" onsubmit="return confirm('Unblock {{ cell.date_str }}?');">{% csrf_token %}
+                  <input type="hidden" name="action_type" value="unblock">
+                  <input type="hidden" name="target_date" value="{{ cell.date_str }}">
+                  <input type="hidden" name="start_param" value="{{ start_date|date:'Y-m-d' }}">
+                  <button class="btn btn-link btn-sm text-white p-0 text-decoration-none" title="Click to unblock">Blocked</button>
+                </form>
+              </td>
+            {% elif cell.booking %}
+              <td class="{% if cell.booking.status == 'PENDING' %}bg-warning text-dark{% elif cell.booking.status == 'CHECKED_IN' %}bg-info text-dark{% else %}bg-primary text-white{% endif %} small">
+                <a class="text-reset text-decoration-none fw-semibold d-block" href="{% url 'booking_detail' cell.booking.id %}" title="{{ cell.booking.member.username }}">
+                  #{{ cell.booking.id }}
+                </a>
+              </td>
+            {% else %}
+              <td>
+                <button type="button"
+                  class="btn btn-sm btn-outline-success w-100 py-1 border-0 calendar-add-btn"
+                  data-room-id="{{ row.room.id }}"
+                  data-room-num="{{ row.room.number }}"
+                  data-date="{{ cell.date_str }}"
+                  data-bs-toggle="modal"
+                  data-bs-target="#calendarActionModal">+</button>
+              </td>
+            {% endif %}
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Quick Action Modal -->
+<div class="modal fade" id="calendarActionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Quick Action: Room <span id="modalRoomNum"></span> (<span id="modalDateLabel"></span>)</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form method="post" action="{% url 'calendar_quick_action' %}" class="mb-4 pb-3 border-bottom">
+          {% csrf_token %}
+          <input type="hidden" name="action_type" value="book">
+          <input type="hidden" name="room_id" id="modalRoomId">
+          <input type="hidden" name="target_date" id="modalTargetDate1">
+          <input type="hidden" name="start_param" value="{{ start_date|date:'Y-m-d' }}">
+          <h6 class="fw-bold mb-2">1. Create Quick Booking</h6>
+          <div class="mb-2">
+            <label class="form-label small">Guest / Member</label>
+            <select name="member_id" class="form-select form-select-sm" required>
+              {% for m in members %}
+                <option value="{{ m.id }}">{{ m.username }} ({{ m.first_name|default:m.email }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small">Nights (1–10)</label>
+            <input type="number" name="nights" min="1" max="10" value="1" class="form-control form-control-sm">
+          </div>
+          <button class="btn btn-booking btn-sm w-100 fw-semibold">Create Booking</button>
+        </form>
+
+        <form method="post" action="{% url 'calendar_quick_action' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action_type" value="block">
+          <input type="hidden" name="target_date" id="modalTargetDate2">
+          <input type="hidden" name="start_param" value="{{ start_date|date:'Y-m-d' }}">
+          <h6 class="fw-bold mb-2 text-danger">2. Or Block This Date (All Rooms)</h6>
+          <div class="input-group input-group-sm">
+            <input type="text" name="description" class="form-control" placeholder="Reason (e.g. Maintenance)">
+            <button class="btn btn-danger fw-semibold">Block Date</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll(".calendar-add-btn").forEach(function(btn) {
+  btn.addEventListener("click", function() {
+    document.getElementById("modalRoomNum").textContent = btn.dataset.roomNum;
+    document.getElementById("modalDateLabel").textContent = btn.dataset.date;
+    document.getElementById("modalRoomId").value = btn.dataset.roomId;
+    document.getElementById("modalTargetDate1").value = btn.dataset.date;
+    document.getElementById("modalTargetDate2").value = btn.dataset.date;
+  });
+});
+</script>
+{% endblock %}

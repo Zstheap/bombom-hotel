@@ -1,0 +1,197 @@
+body { background: #f5f7fa; color: #1a1a1a; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+[data-bs-theme="dark"] body { background: #12161f; color: #e9ecef; }
+.nav-hotel { background: #003580; }
+.booking-hero { background: linear-gradient(120deg, #003580 0%, #0057b8 100%); color: #fff; }
+.search-bar-box {
+  background: #febb02;
+  padding: 4px;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.search-bar-inner { background: #fff; border-radius: 7px; }
+[data-bs-theme="dark"] .search-bar-inner { background: #1e2430; }
+.room-art {
+  height: 165px;
+  background: linear-gradient(135deg, #003580, #006ce4);
+  display: flex;
+  align-items: end;
+  padding: 16px;
+  color: #fff;
+  font-weight: 700;
+}
+.room-art span {
+  background: rgba(255, 255, 255, 0.92);
+  color: #003580;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+}
+.price { color: #003580; }
+[data-bs-theme="dark"] .price { color: #6ea8fe; }
+.price small { font-size: .75rem; color: #697586; font-weight: 400; }
+.stat-card {
+  background: var(--bs-body-bg);
+  border-radius: 12px;
+  padding: 18px;
+  border-left: 4px solid #006ce4;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  height: 100%;
+}
+.stat-card h3 { font-weight: 700; margin: 6px 0 0; }
+.loyalty-banner { background: #003580; color: #fff; }
+.loyalty-card-lock { opacity: 0.65; }
+.map-preview-box {
+  border: 1px solid #dee2e6;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bs-body-bg);
+}
+.btn-booking { background: #006ce4; border-color: #006ce4; color: #fff; }
+.btn-booking:hover { background: #0057b8; border-color: #0057b8; color: #fff; }
+.card-hover { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.card-hover:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0, 53, 128, 0.12) !important; }
+.voucher-header { background: linear-gradient(120deg, #003580, #006ce4); color: #fff; }
+
+/* Make Django form.as_p inputs clean and full-width automatically */
+form p input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]),
+form p select,
+form p textarea {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.95rem;
+  border: 1px solid #ced4da;
+  border-radius: 0.5rem;
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  margin-top: 0.25rem;
+}
+form p input:focus, form p select:focus, form p textarea:focus {
+  outline: none;
+  border-color: #006ce4;
+  box-shadow: 0 0 0 0.2rem rgba(0, 108, 228, 0.18);
+}
+form p label { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.15rem; }
+
+.resort-hero {
+  background:
+    linear-gradient(90deg, rgba(10, 28, 48, 0.82) 0%, rgba(12, 54, 82, 0.55) 55%, rgba(15, 76, 108, 0.35) 100%),
+    linear-gradient(135deg, #0b3954 0%, #087e8b 50%, #1d5b79 100%);
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+  color: #fff;
+  border-radius: 12px;
+}
+.resort-hero h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.02em;
+}
+.editorial-heading {
+  font-family: Georgia, "Times New Roman", serif;
+}
+.need-to-know-row {
+  border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+  padding: 0.65rem 0;
+}
+
+.admin-shell { min-height: calc(100vh - 110px); }
+.admin-sidebar {
+  background: #0b192c;
+  color: #cbd5e1;
+  border-radius: 14px;
+  padding: 18px 14px;
+}
+.admin-sidebar .side-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #cbd5e1;
+  text-decoration: none;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+.admin-sidebar .side-link:hover,
+.admin-sidebar .side-link.active {
+  background: #1e293b;
+  color: #fff;
+}
+.admin-plus-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-plus-btn:hover { background: #006ce4; border-color: #006ce4; }
+.admin-kpi-card {
+  background: var(--bs-body-bg);
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  height: 100%;
+}
+
+/* Prominent red validation errors */
+ul.errorlist {
+  list-style: none;
+  margin: 0.4rem 0 0.75rem 0;
+  padding: 0.55rem 0.85rem;
+  background-color: #f8d7da;
+  color: #b02a37;
+  border: 1px solid #f1aeb5;
+  border-left: 4px solid #dc3545;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+[data-bs-theme="dark"] ul.errorlist {
+  background-color: #2c0b0e;
+  color: #ea868f;
+  border-color: #842029;
+}
+
+#roomMainForm input[type=text], #roomMainForm input[type=number], #roomMainForm select, #roomMainForm textarea {
+  display: block; width: 100%; padding: 0.48rem 0.75rem; border: 1px solid #ced4da; border-radius: 0.5rem;
+  background-color: var(--bs-body-bg); color: var(--bs-body-color);
+}
+
+.hotel-hero-banner {
+  background:
+    linear-gradient(110deg, rgba(0, 34, 79, 0.78) 0%, rgba(0, 53, 128, 0.52) 55%, rgba(0, 53, 128, 0.35) 100%),
+    url("/static/hotel/hero-beach.jpg") center center / cover no-repeat;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.hotel-trust-strip {
+  background: var(--bs-body-bg);
+  border-radius: 12px;
+  box-shadow: 0 4px 18px rgba(0, 53, 128, 0.08);
+}
+.room-art-modern {
+  height: 260px;
+  background: linear-gradient(135deg, #002b66 0%, #004c9e 60%, #006ce4 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  color: #fff;
+}
+.amenity-tile {
+  background: var(--bs-body-bg);
+  border: 1px solid rgba(0, 108, 228, 0.14);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

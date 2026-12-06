@@ -1,0 +1,126 @@
+import logging
+
+from django.conf import settings
+from django.core import signing
+from django.core.mail import send_mail
+from django.urls import reverse
+
+SALT = "hotel.verify-email"
+logger = logging.getLogger(__name__)
+
+
+def send_verification_email(request, user):
+    token = signing.dumps({"uid": user.pk, "email": user.email.lower()}, salt=SALT)
+    link = request.build_absolute_uri(reverse("verify_email", args=[token]))
+    send_mail(
+        f"Verify your email for {settings.HOTEL_NAME}",
+        f"Hi {user.first_name or user.username},\n\n"
+        f"Open this link to verify your email address (valid for 24 hours):\n{link}\n\n"
+        "If you did not ask for this, you can ignore this email.",
+        settings.DEFAULT_FROM_EMAIL,
+        [user.email],
+    )
+
+
+def read_token(token):
+    """Return the token data, or None if it is invalid or older than 24 hours."""
+    try:
+        return signing.loads(token, salt=SALT, max_age=settings.EMAIL_VERIFY_MAX_AGE)
+    except signing.BadSignature:
+        return None
+
+
+def _send(recipient, subject, body):
+    if not recipient:
+        return False
+    try:
+        sent = send_mail(
+            subject=f"[BOMBOM HOTEL] {subject}",
+            message=body,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[recipient],
+        )
+    except Exception:  # SMTP errors, timeouts, bad addresses
+        logger.exception("Could not send %r to %s", subject, recipient)
+        return False
+    return sent == 1
+
+
+def send_booking_confirmation(booking):
+    body = (
+        f"Hi {booking.member.first_name or booking.member.username},\n\n"
+        f"Your reservation at BOMBOM HOTEL has been created!\n"
+        f"- Booking ID: #{booking.pk}\n"
+        f"- Room: {booking.room.number} ({booking.room.room_type.name})\n"
+        f"- Check-in: {booking.check_in}\n"
+        f"- Check-out: {booking.check_out}\n"
+        f"- Guests: {booking.guests}\n"
+        f"- Total Due: RM {booking.total}\n\n"
+        f"Please complete payment to confirm your stay.\n"
+        f"BOMBOM HOTEL"
+    )
+    return _send(booking.member.email, f"Booking Confirmation #{booking.pk}", body)
+
+
+def send_payment_receipt(booking, payment):
+    body = (
+        f"Hi {booking.member.first_name or booking.member.username},\n\n"
+        f"Thank you for your payment! Here is your electronic receipt:\n"
+        f"- Receipt No: {payment.receipt_number}\n"
+        f"- Booking ID: #{booking.pk}\n"
+        f"- Room: {booking.room.number} ({booking.room.room_type.name})\n"
+        f"- Payment Method: {payment.get_payment_method_display()}\n"
+        f"- Amount Paid: RM {payment.amount}\n"
+        f"- Paid At: {payment.paid_at:%Y-%m-%d %H:%M}\n\n"
+        f"You can view your QR Check-in Pass anytime under Bookings & Trips.\n"
+        f"BOMBOM HOTEL"
+    )
+    return _send(booking.member.email, f"Payment Receipt {payment.receipt_number}", body)
+
+
+def send_checkin_reminder(booking):
+    body = (
+        f"Hi {booking.member.first_name or booking.member.username},\n\n"
+        f"Friendly reminder: Your stay at BOMBOM HOTEL starts tomorrow ({booking.check_in})!\n"
+        f"- Booking ID: #{booking.pk}\n"
+        f"- Room: {booking.room.number} ({booking.room.room_type.name})\n"
+        f"- Check-out: {booking.check_out}\n"
+        f"- Address: {getattr(settings, 'HOTEL_ADDRESS', 'Kuala Lumpur, Malaysia')}\n\n"
+        f"Please bring your QR Check-in Pass for a smooth check-in.\n"
+        f"We look forward to welcoming you!"
+    )
+    return _send(booking.member.email, f"Check-in Reminder for Tomorrow (Booking #{booking.pk})", body)
+
+
+def send_checkout_confirmation(booking):
+    body = (
+        f"Hi {booking.member.first_name or booking.member.username},\n\n"
+        f"Thank you for staying with BOMBOM HOTEL!\n"
+        f"Your check-out for Booking #{booking.pk} (Room {booking.room.number}) is complete.\n"
+        f"You earned +{booking.points_earned} Genius Loyalty Points from this stay.\n\n"
+        f"Safe travels and see you again soon!"
+    )
+    return _send(booking.member.email, f"Check-out Confirmation & Thank You (#{booking.pk})", body)
+
+
+def send_review_invitation(booking):
+    body = (
+        f"Hi {booking.member.first_name or booking.member.username},\n\n"
+        f"We hope you enjoyed your stay in Room {booking.room.number}!\n"
+        f"Your Rating & Review is now open. Please log in to Bookings & Trips -> Booking #{booking.pk} "
+        f"to rate your stay (1-5 stars) and share your feedback.\n\n"
+        f"Thank you!\nBOMBOM HOTEL"
+    )
+    return _send(booking.member.email, f"How was your stay? Review Invitation (#{booking.pk})", body)
+
+
+
+def send_password_reset_otp(user, otp):
+    body = (
+        f"Hi {user.first_name or user.username},\n\n"
+        f"Your 6-digit OTP code to reset your BOMBOM HOTEL password is:\n\n"
+        f"    {otp}\n\n"
+        f"This code expires in 10 minutes. If you did not request a password reset, please ignore this email.\n"
+        f"BOMBOM HOTEL"
+    )
+    return _send(user.email, "Password Reset OTP Code", body)

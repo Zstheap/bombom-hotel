@@ -1,0 +1,19 @@
+{% extends "hotel/admin_base.html" %}
+{% block title %}{{ title }} | BOMBOM HOTEL{% endblock %}
+{% block admin_content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="mb-3"><a class="text-decoration-none" href="{% url 'manage_staff' %}">← Back to Staff Management</a></div>
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <h3 class="fw-bold mb-3">{{ title }}</h3>
+        <form method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button class="btn btn-booking w-100 fw-semibold">Save Staff</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

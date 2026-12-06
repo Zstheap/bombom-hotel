@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block title %}Reserve Room {{ room.number }} | BOMBOM HOTEL{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <a class="text-decoration-none small" href="{% url 'rooms' %}">← Back to rooms</a>
+</div>
+
+<!-- Header: Title, Stars, Address & Rating Badge -->
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+  <div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h2 class="fw-bold mb-0">Bombom Hotel – Room {{ room.number }}</h2>
+      <span class="text-warning fs-5">
+        {% if room.room_type.star_rating == 5 %}★★★★★{% elif room.room_type.star_rating == 4 %}★★★★{% elif room.room_type.star_rating == 3 %}★★★{% elif room.room_type.star_rating == 2 %}★★{% else %}★{% endif %}
+      </span>
+      <span class="badge bg-primary-subtle text-primary">{{ room.room_type.name }}</span>
+    </div>
+    <div class="small text-muted mt-1">
+      <i class="bi bi-geo-alt-fill text-primary me-1"></i>{{ hotel_address }}
+      · <a href="#hotel-map-box" class="text-decoration-none fw-semibold">Show map</a>
+    </div>
+  </div>
+  <div class="text-end">
+    <div class="fs-4 fw-bold price">MYR {{ room.effective_price }} <small>/ night</small></div>
+    {% if room.average_rating %}
+      <span class="badge bg-primary">★ {{ room.average_rating }}/5 · {{ room.review_count }} review{{ room.review_count|pluralize }}</span>
+    {% else %}
+      <span class="badge bg-secondary-subtle text-secondary">No reviews yet</span>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Top Grid: Gallery (Left 8) + Rating & Map (Right 4) -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm overflow-hidden h-100">
+      {% if room.all_images %}
+        <div id="bookGallery" class="carousel slide" data-bs-ride="false">
+          <div class="carousel-inner">
+            {% for img in room.all_images %}
+              <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                <img src="{{ img.url }}" class="w-100" style="height:440px;object-fit:cover;" alt="Room {{ room.number }}">
+              </div>
+            {% endfor %}
+          </div>
+          {% if room.all_images|length > 1 %}
+            <button class="carousel-control-prev" type="button" data-bs-target="#bookGallery" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span></button>
+            <button class="carousel-control-next" type="button" data-bs-target="#bookGallery" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>
+          {% endif %}
+        </div>
+        {% if room.all_images|length > 1 %}
+        <div class="d-flex gap-2 p-2 bg-body-tertiary overflow-auto">
+          {% for img in room.all_images %}
+            <img src="{{ img.url }}" class="rounded border" style="width:88px;height:58px;object-fit:cover;cursor:pointer;"
+                 onclick="bootstrap.Carousel.getOrCreateInstance(document.getElementById('bookGallery')).to({{ forloop.counter0 }});">
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% else %}
+        <div class="room-art-modern" style="height:440px;">
+          <div><span class="badge bg-light text-primary fs-6">{{ room.room_type.name }}</span></div>
+          <div class="fs-5 opacity-75"><i class="bi bi-building me-2"></i>BOMBOM HOTEL · Room {{ room.number }}</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4 d-flex flex-column gap-3">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body d-flex justify-content-between align-items-center">
+        <div>
+          <div class="fw-bold">{% if room.average_rating %}Guest Rating{% else %}New Listing{% endif %}</div>
+          <div class="small text-muted">{{ room.review_count }} verified review{{ room.review_count|pluralize }}</div>
+        </div>
+        <span class="badge bg-primary fs-5 px-3 py-2">{% if room.average_rating %}{{ room.average_rating }}{% else %}-{% endif %}</span>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm flex-grow-1" id="hotel-map-box">
+      <div class="card-body d-flex flex-column">
+        <div class="fw-bold small mb-2"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Hotel Location (Google Maps)</div>
+        <iframe src="{{ google_maps_embed_url }}" width="100%" height="210" style="border:0;border-radius:8px;" loading="lazy" class="flex-grow-1"></iframe>
+        <a class="btn btn-sm btn-booking mt-2 w-100 fw-semibold" href="{{ google_maps_directions }}" target="_blank" rel="noopener">
+          <i class="bi bi-sign-turn-right me-1"></i>Get Directions on Google Maps
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Property Highlights -->
+<div class="row g-2 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card border shadow-none h-100">
+      <div class="card-body py-2 px-3 d-flex align-items-center gap-2">
+        <i class="bi bi-door-open fs-4 text-primary"></i>
+        <div><div class="fw-bold small">{{ room.room_type.name }}</div><div class="text-muted" style="font-size:0.75rem;">Room {{ room.number }}</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border shadow-none h-100">
+      <div class="card-body py-2 px-3 d-flex align-items-center gap-2">
+        <span class="text-dark fs-5">
+          {% for _ in "x"|ljust:room.room_type.capacity %}<i class="bi bi-person-fill"></i>{% endfor %}
+        </span>
+        <div><div class="fw-bold small">Max {{ room.room_type.capacity }} Guests</div><div class="text-muted" style="font-size:0.75rem;">Room capacity</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border shadow-none h-100">
+      <div class="card-body py-2 px-3 d-flex align-items-center gap-2">
+        <i class="bi bi-tag fs-4 text-primary"></i>
+        <div><div class="fw-bold small">MYR {{ room.effective_price }}</div><div class="text-muted" style="font-size:0.75rem;">Per night</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border shadow-none h-100">
+      <div class="card-body py-2 px-3 d-flex align-items-center gap-2">
+        <i class="bi bi-check-circle fs-4 text-success"></i>
+        <div><div class="fw-bold small">Free Cancellation</div><div class="text-muted" style="font-size:0.75rem;">3+ days before check-in</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Two-Column Content: About + Facilities + Reviews (Left 7) | Reserve Form (Right 5) -->
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body p-4">
+        <h4 class="fw-bold mb-2">About this room</h4>
+        <p class="text-muted mb-4">{{ room.effective_description }}</p>
+
+        <h5 class="fw-bold mb-3">Most popular facilities</h5>
+        <div class="row g-3">
+          {% for am, icon in room.amenities_with_icons %}
+            <div class="col-sm-6 col-md-4 d-flex align-items-center gap-2 small">
+              <i class="bi {{ icon }} text-success fs-5"></i>
+              <span>{{ am }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <h4 class="fw-bold mb-3">
+          Guest Reviews
+          {% if room.average_rating %}
+            <span class="badge bg-warning text-dark ms-1">★ {{ room.average_rating }}/5 ({{ room.review_count }})</span>
+          {% endif %}
+        </h4>
+        {% if reviewable_bookings %}
+          <form method="post" action="{% url 'add_review' reviewable_bookings.0.id %}" class="mb-4">
+            {% csrf_token %}
+            {{ review_form.as_p }}
+            <button class="btn btn-outline-primary btn-sm">Submit Review</button>
+          </form>
+        {% else %}
+          <div class="alert alert-secondary small py-2 mb-3">
+            Rating &amp; Review is open only after you check out from this room.
+          </div>
+        {% endif %}
+        <hr>
+        {% for r in reviews %}
+          <div class="mb-3 pb-2 border-bottom">
+            <div class="d-flex justify-content-between">
+              <strong>{{ r.member.username }}</strong>
+              <span class="text-warning">★ {{ r.rating }}/5</span>
+            </div>
+            <p class="mb-1 small">{{ r.comment|default:"No comment." }}</p>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="text-muted" style="font-size:0.75rem;">{{ r.created_at|date:"Y-m-d" }}</span>
+              {% if r.member == user or user.is_staff %}
+                <form method="post" action="{% url 'delete_review' r.id %}" onsubmit="return confirm('Delete this review?');">{% csrf_token %}<button class="btn btn-link btn-sm text-danger p-0" style="font-size:0.75rem;">Delete</button></form>
+              {% endif %}
+            </div>
+          </div>
+        {% empty %}
+          <p class="text-muted small mb-0">No reviews yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Reservation Form -->
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <h4 class="fw-bold mb-1">Reserve Room {{ room.number }}</h4>
+        <p class="small text-muted mb-3">
+          Max guests:
+          <span class="text-dark ms-1">
+            {% for _ in "x"|ljust:room.room_type.capacity %}<i class="bi bi-person-fill"></i>{% endfor %}
+          </span>
+          ({{ room.room_type.capacity }})
+        </p>
+
+        <div class="alert alert-light border small py-2 mb-3">
+          Your Loyalty Wallet: <strong>{{ loyalty.points }} pts</strong> (worth <strong>RM {{ loyalty.redeemable_rm }}</strong>) · {{ loyalty.level_name }}
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+          {{ form.non_field_errors }}
+          {% for field in form %}
+            <div class="mb-3">
+              {% if field.name == "redeem_points" %}
+                <div class="form-check">
+                  {{ field }}
+                  <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                </div>
+              {% else %}
+                <label class="form-label fw-semibold small">{{ field.label }}</label>
+                {{ field }}
+              {% endif %}
+              {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+              {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+          {% endfor %}
+          <button class="btn btn-booking w-100 py-2 fw-semibold">Check &amp; Reserve</button>
+        </form>
+
+        <p class="small text-muted mt-3 mb-2">Stay: 1–10 nights. Booking dates can be up to 30 days ahead.</p>
+        {% if upcoming_bookings %}
+          <div class="alert alert-warning small py-2 mb-0">
+            <strong>Already booked dates:</strong>
+            {% for ub in upcoming_bookings %}
+              <span class="badge bg-warning text-dark ms-1">{{ ub.check_in }} → {{ ub.check_out }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

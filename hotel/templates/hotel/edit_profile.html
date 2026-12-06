@@ -1,0 +1,348 @@
+{% extends "base.html" %}
+{% block title %}Personal Details | BOMBOM HOTEL
+<!-- Delete Account Confirmation Modal -->
+<div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-danger">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title fw-bold">Confirm Account Deletion</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="{% url 'delete_account' %}">
+        {% csrf_token %}
+        <div class="modal-body">
+          <p class="small text-muted">This action permanently deletes your account and profile data. Please enter your current password to confirm:</p>
+          <input type="password" name="confirm_password" class="form-control" placeholder="Current password" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger fw-semibold">Permanently Delete Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block hero %}
+<section class="nav-hotel text-white py-2 border-top border-white border-opacity-10">
+  <div class="container small">
+    <a class="text-white text-decoration-underline" href="{% url 'profile' %}">My account</a>
+    <span class="mx-1">&gt;</span>
+    <span>Personal details</span>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4 p-md-5">
+        <div class="d-flex justify-content-between align-items-start gap-3 pb-4 border-bottom">
+          <div>
+            <h1 class="fw-bold mb-1">Personal details</h1>
+            <p class="text-muted mb-0">Update your information and find out how it's used.</p>
+          </div>
+          <button type="button" class="btn p-0 border-0 position-relative rounded-circle overflow-hidden" data-bs-toggle="modal" data-bs-target="#avatarModal" title="Change avatar" style="width:72px;height:72px;flex-shrink:0;">
+            {% if loyalty.avatar %}
+              <img src="{{ loyalty.avatar.url }}" alt="Avatar" class="w-100 h-100" style="object-fit:cover;">
+            {% else %}
+              <div class="w-100 h-100 bg-warning text-dark fw-bold d-flex align-items-center justify-content-center fs-3">
+                {{ user.username|slice:":1"|upper }}
+              </div>
+            {% endif %}
+            <span class="position-absolute bottom-0 start-0 end-0 bg-dark bg-opacity-75 text-white text-center" style="font-size:0.7rem;padding:2px 0;">Edit</span>
+          </button>
+        </div>
+
+        <!-- Name -->
+        <div class="py-3 border-bottom">
+          <div class="row align-items-center">
+            <div class="col-md-3 fw-semibold">Name</div>
+            <div class="col-md-7 text-muted">{{ user.first_name|default:"Add your full name" }}</div>
+            <div class="col-md-2 text-md-end">
+              <button class="btn btn-link text-decoration-none p-0 fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#editName">Edit</button>
+            </div>
+          </div>
+          <div class="collapse mt-3" id="editName">
+            <form method="post" class="d-flex gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="field" value="first_name">
+              <input type="text" name="value" class="form-control form-control-sm" value="{{ user.first_name }}" placeholder="Full name" required>
+              <button class="btn btn-booking btn-sm px-3">Save</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Display name (Username) -->
+        <div class="py-3 border-bottom">
+          <div class="row align-items-center">
+            <div class="col-md-3 fw-semibold">Display name</div>
+            <div class="col-md-7 text-muted">{{ user.username }}</div>
+            <div class="col-md-2 text-md-end">
+              <button class="btn btn-link text-decoration-none p-0 fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#editUsername">Edit</button>
+            </div>
+          </div>
+          <div class="collapse mt-3" id="editUsername">
+            <form method="post" class="d-flex gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="field" value="username">
+              <input type="text" name="value" class="form-control form-control-sm" value="{{ user.username }}" placeholder="Display name / username" required>
+              <button class="btn btn-booking btn-sm px-3">Save</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Email address -->
+        <div class="py-3 border-bottom">
+          <div class="row align-items-start">
+            <div class="col-md-3 fw-semibold">Email address</div>
+            <div class="col-md-7">
+              <div>
+                <span>{{ user.email|default:"Add your email" }}</span>
+                {% if user.email %}
+                  {% if loyalty.email_verified %}<span class="badge bg-success ms-1">Verified</span>{% else %}<span class="badge bg-warning text-dark ms-1">Unverified</span>{% endif %}
+                {% endif %}
+              </div>
+              <div class="small text-muted mt-1">You can use this email address to sign in.</div>
+              {% if user.email and not loyalty.email_verified %}
+                <form method="post" action="{% url 'send_verification' %}" class="mt-2">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-primary">Send Verification Email</button>
+                </form>
+              {% endif %}
+            </div>
+            <div class="col-md-2 text-md-end">
+              <button class="btn btn-link text-decoration-none p-0 fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#editEmail">Edit</button>
+            </div>
+          </div>
+          <div class="collapse mt-3" id="editEmail">
+            <form method="post" class="d-flex gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="field" value="email">
+              <input type="email" name="value" class="form-control form-control-sm" value="{{ user.email }}" placeholder="you@example.com" required>
+              <button class="btn btn-booking btn-sm px-3">Save</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Phone number -->
+        <div class="py-3 border-bottom">
+          <div class="row align-items-start">
+            <div class="col-md-3 fw-semibold">Phone number</div>
+            <div class="col-md-7">
+              <div class="text-muted">{{ loyalty.phone|default:"Add your phone number" }}</div>
+              <div class="small text-muted mt-1">Properties you book will use this number if they need to contact you.</div>
+            </div>
+            <div class="col-md-2 text-md-end">
+              <button class="btn btn-link text-decoration-none p-0 fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#editPhone">Edit</button>
+            </div>
+          </div>
+          <div class="collapse mt-3" id="editPhone">
+            <form method="post" class="d-flex gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="field" value="phone">
+              <input type="text" name="value" class="form-control form-control-sm" value="{{ loyalty.phone }}" placeholder="+60 12-345 6789">
+              <button class="btn btn-booking btn-sm px-3">Save</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Date of birth -->
+        <div class="py-3 border-bottom">
+          <div class="row align-items-center">
+            <div class="col-md-3 fw-semibold">Date of birth</div>
+            <div class="col-md-7 text-muted">{{ loyalty.date_of_birth|default:"Enter your date of birth" }}</div>
+            <div class="col-md-2 text-md-end">
+              <button class="btn btn-link text-decoration-none p-0 fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#editDob">Edit</button>
+            </div>
+          </div>
+          <div class="collapse mt-3" id="editDob">
+            <form method="post" class="d-flex gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="field" value="date_of_birth">
+              <input type="date" name="value" class="form-control form-control-sm" value="{{ loyalty.date_of_birth|date:'Y-m-d' }}">
+              <button class="btn btn-booking btn-sm px-3">Save</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Nationality -->
+        <div class="py-3 border-bottom">
+          <div class="row align-items-center">
+            <div class="col-md-3 fw-semibold">Nationality</div>
+            <div class="col-md-7 text-muted">{{ loyalty.nationality|default:"Select the country/region you're from" }}</div>
+            <div class="col-md-2 text-md-end">
+              <button class="btn btn-link text-decoration-none p-0 fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#editNationality">Edit</button>
+            </div>
+          </div>
+          <div class="collapse mt-3" id="editNationality">
+            <form method="post" class="d-flex gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="field" value="nationality">
+              <input type="text" name="value" class="form-control form-control-sm" value="{{ loyalty.nationality }}" placeholder="e.g. Malaysia">
+              <button class="btn btn-booking btn-sm px-3">Save</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Gender -->
+        <div class="py-3 border-bottom">
+          <div class="row align-items-center">
+            <div class="col-md-3 fw-semibold">Gender</div>
+            <div class="col-md-7 text-muted">{{ loyalty.get_gender_display|default:"Select your gender" }}</div>
+            <div class="col-md-2 text-md-end">
+              <button class="btn btn-link text-decoration-none p-0 fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#editGender">Edit</button>
+            </div>
+          </div>
+          <div class="collapse mt-3" id="editGender">
+            <form method="post" class="d-flex gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="field" value="gender">
+              <select name="value" class="form-select form-select-sm">
+                <option value="">Select your gender</option>
+                <option value="MALE" {% if loyalty.gender == "MALE" %}selected{% endif %}>Male</option>
+                <option value="FEMALE" {% if loyalty.gender == "FEMALE" %}selected{% endif %}>Female</option>
+                <option value="OTHER" {% if loyalty.gender == "OTHER" %}selected{% endif %}>Other</option>
+              </select>
+              <button class="btn btn-booking btn-sm px-3">Save</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Address -->
+        <div class="py-3">
+          <div class="row align-items-center">
+            <div class="col-md-3 fw-semibold">Address</div>
+            <div class="col-md-7 text-muted">{{ loyalty.address|default:"Add your address" }}</div>
+            <div class="col-md-2 text-md-end">
+              <button class="btn btn-link text-decoration-none p-0 fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#editAddress">Edit</button>
+            </div>
+          </div>
+          <div class="collapse mt-3" id="editAddress">
+            <form method="post" class="d-flex gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="field" value="address">
+              <input type="text" name="value" class="form-control form-control-sm" value="{{ loyalty.address }}" placeholder="Street, City, Postcode">
+              <button class="btn btn-booking btn-sm px-3">Save</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Close / Delete Account -->
+        <div class="py-3 mt-2 border-top">
+          <div class="row align-items-center">
+            <div class="col-md-3 fw-semibold text-danger">Delete account</div>
+            <div class="col-md-7 small text-muted">Permanently close your BOMBOM HOTEL account (available for any role).</div>
+            <div class="col-md-2 text-md-end">
+              <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">Delete</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Avatar Crop & Zoom Modal -->
+<div class="modal fade" id="avatarModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Edit Profile Avatar</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-3">Choose a photo, drag to reposition, and use the zoom slider to crop your circular avatar.</p>
+        <input type="file" id="avatarInput" accept="image/*" class="form-control mb-3">
+        <div id="cropperContainer" class="d-none text-center">
+          <div class="d-inline-block position-relative rounded-circle overflow-hidden border border-3 border-primary shadow-sm" style="width:220px;height:220px;cursor:grab;">
+            <canvas id="avatarCanvas" width="220" height="220"></canvas>
+          </div>
+          <div class="mt-3">
+            <label class="form-label small fw-semibold">Zoom: <span id="zoomLabel">1.0x</span></label>
+            <input type="range" id="zoomSlider" class="form-range" min="1" max="3" step="0.05" value="1">
+          </div>
+          <form method="post" id="avatarForm">
+            {% csrf_token %}
+            <input type="hidden" name="cropped_avatar" id="croppedAvatarInput">
+            <button type="submit" class="btn btn-booking w-100 fw-semibold">Save Cropped Avatar</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const fileInput = document.getElementById("avatarInput");
+  const container = document.getElementById("cropperContainer");
+  const canvas = document.getElementById("avatarCanvas");
+  const ctx = canvas.getContext("2d");
+  const zoomSlider = document.getElementById("zoomSlider");
+  const zoomLabel = document.getElementById("zoomLabel");
+  const hiddenInput = document.getElementById("croppedAvatarInput");
+  const form = document.getElementById("avatarForm");
+
+  let img = new Image();
+  let scale = 1, baseScale = 1, offsetX = 0, offsetY = 0;
+  let dragging = false, startX = 0, startY = 0;
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!img.width) return;
+    const s = baseScale * scale;
+    const w = img.width * s;
+    const h = img.height * s;
+    const x = (canvas.width - w) / 2 + offsetX;
+    const y = (canvas.height - h) / 2 + offsetY;
+    ctx.drawImage(img, x, y, w, h);
+  }
+
+  fileInput.addEventListener("change", function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      img = new Image();
+      img.onload = function() {
+        baseScale = Math.max(canvas.width / img.width, canvas.height / img.height);
+        scale = 1;
+        offsetX = 0;
+        offsetY = 0;
+        zoomSlider.value = "1";
+        zoomLabel.textContent = "1.0x";
+        container.classList.remove("d-none");
+        draw();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  zoomSlider.addEventListener("input", function() {
+    scale = parseFloat(zoomSlider.value);
+    zoomLabel.textContent = scale.toFixed(1) + "x";
+    draw();
+  });
+
+  canvas.addEventListener("mousedown", function(e) {
+    dragging = true;
+    startX = e.clientX - offsetX;
+    startY = e.clientY - offsetY;
+  });
+  window.addEventListener("mousemove", function(e) {
+    if (!dragging) return;
+    offsetX = e.clientX - startX;
+    offsetY = e.clientY - startY;
+    draw();
+  });
+  window.addEventListener("mouseup", function() { dragging = false; });
+
+  form.addEventListener("submit", function() {
+    hiddenInput.value = canvas.toDataURL("image/png");
+  });
+})();
+</script>
+{% endblock %}

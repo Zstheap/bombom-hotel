@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% block title %}BOMBOM HOTEL | Luxury Stays in Kuala Lumpur
+<!-- You might be wondering (FAQ Accordion) -->
+<section class="mt-5 pt-4 border-top" id="faq-section">
+  <h3 class="fw-bold mb-3">You might be wondering</h3>
+  <div class="accordion accordion-flush border rounded overflow-hidden shadow-sm" id="hotelFaq">
+    <div class="accordion-item">
+      <h2 class="accordion-header"><button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">What are the check-in and check-out times at BOMBOM HOTEL?</button></h2>
+      <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#hotelFaq"><div class="accordion-body small text-muted">Check-in begins at 2:00 PM and check-out is until 12:00 PM. Genius Level 2+ members enjoy priority check-in.</div></div>
+    </div>
+    <div class="accordion-item">
+      <h2 class="accordion-header"><button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">Does BOMBOM HOTEL have a swimming pool?</button></h2>
+      <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#hotelFaq"><div class="accordion-body small text-muted">Yes! Selected rooms and hotel facilities include access to our indoor swimming pool, outdoor pool, and children's pool.</div></div>
+    </div>
+    <div class="accordion-item">
+      <h2 class="accordion-header"><button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">Does BOMBOM HOTEL offer dining &amp; parking?</button></h2>
+      <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#hotelFaq"><div class="accordion-body small text-muted">Yes, we provide an on-site Restaurant and complimentary Private Parking for guests.</div></div>
+    </div>
+    <div class="accordion-item">
+      <h2 class="accordion-header"><button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">How do I earn and redeem Genius Loyalty Points?</button></h2>
+      <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#hotelFaq"><div class="accordion-body small text-muted">You earn 1 Loyalty Point for every RM 1 spent once you check out. You can redeem 10 points for RM 1.00 off future bookings.</div></div>
+    </div>
+    <div class="accordion-item">
+      <h2 class="accordion-header"><button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq5">What's the cancellation policy at BOMBOM HOTEL?</button></h2>
+      <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#hotelFaq"><div class="accordion-body small text-muted">Pending bookings can be cancelled online for free before payment, and any redeemed loyalty points are refunded immediately.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Trust Pillars & Recommendations -->
+<section class="mt-5 pt-4 border-top">
+  <div class="row g-4 mb-5">
+    <div class="col-md-4">
+      <div class="mb-2"><i class="bi bi-patch-check-fill fs-3 text-info"></i></div>
+      <h6 class="fw-bold">We price match</h6>
+      <p class="small text-muted mb-1">We aim to offer you the best possible direct rate at BOMBOM HOTEL, with zero hidden booking fees.</p>
+      {% if not user.is_staff %}<a class="small fw-semibold" href="{% url 'rooms' %}">Browse rates</a>{% endif %}
+    </div>
+    <div class="col-md-4">
+      <div class="mb-2"><i class="bi bi-coin fs-3 text-warning"></i></div>
+      <h6 class="fw-bold">Get rewarded for staying</h6>
+      <p class="small text-muted mb-1">Earn Genius Loyalty Points with every completed stay and unlock priority check-in and suite perks.</p>
+      <a class="small fw-semibold" href="{% url 'profile' %}">View Loyalty</a>
+    </div>
+    <div class="col-md-4">
+      <div class="mb-2"><i class="bi bi-headset fs-3 text-primary"></i></div>
+      <h6 class="fw-bold">High-speed customer support</h6>
+      <p class="small text-muted mb-1">Our front desk and reservation team are available 24/7 to assist with your Kuala Lumpur stay.</p>
+      <a class="small fw-semibold" href="#location-map">Contact &amp; Map</a>
+    </div>
+  </div>
+
+  <h4 class="fw-bold mb-3">Recommendations</h4>
+  <ul class="nav nav-pills gap-2 mb-3" role="tablist">
+    <li class="nav-item"><button class="btn btn-sm btn-outline-primary active" data-bs-toggle="pill" data-bs-target="#recRooms" type="button">Room Categories</button></li>
+    <li class="nav-item"><button class="btn btn-sm btn-outline-primary" data-bs-toggle="pill" data-bs-target="#recNearby" type="button">Nearby Attractions</button></li>
+    <li class="nav-item"><button class="btn btn-sm btn-outline-primary" data-bs-toggle="pill" data-bs-target="#recFacilities" type="button">Hotel Facilities</button></li>
+  </ul>
+  <div class="tab-content small">
+    <div class="tab-pane fade show active" id="recRooms">
+      <div class="row g-2 text-muted">
+        <div class="col-6 col-md-3">Single Room · Solo Stays</div>
+        <div class="col-6 col-md-3">Standard Room · City View</div>
+        <div class="col-6 col-md-3">Double Room · Couples</div>
+        <div class="col-6 col-md-3">Superior Room · Business</div>
+        <div class="col-6 col-md-3">Deluxe Room · Premium</div>
+        <div class="col-6 col-md-3">Deluxe Suite · Family</div>
+      </div>
+    </div>
+    <div class="tab-pane fade" id="recNearby">
+      <div class="row g-2 text-muted">
+        <div class="col-6 col-md-3">Pavilion Kuala Lumpur (5 min)</div>
+        <div class="col-6 col-md-3">Petronas Twin Towers (10 min)</div>
+        <div class="col-6 col-md-3">Jalan Alor Food Street (6 min)</div>
+        <div class="col-6 col-md-3">KLCC Park &amp; Aquaria (10 min)</div>
+      </div>
+    </div>
+    <div class="tab-pane fade" id="recFacilities">
+      <div class="row g-2 text-muted">
+        <div class="col-6 col-md-3">Indoor &amp; Outdoor Pools</div>
+        <div class="col-6 col-md-3">Free Private Parking</div>
+        <div class="col-6 col-md-3">Fitness Room · Free</div>
+        <div class="col-6 col-md-3">Luggage Storage · Free</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block hero %}
+<section class="hotel-hero-banner py-5">
+  <div class="container py-2">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-8">
+        <span class="badge bg-warning text-dark fw-semibold mb-3 px-3 py-2">
+          <i class="bi bi-geo-alt-fill me-1"></i> KUALA LUMPUR · CITY CENTRE
+        </span>
+        <h1 class="display-4 fw-bold mb-3">Welcome to BOMBOM HOTEL</h1>
+        <p class="lead opacity-90 mb-4">
+          Experience modern comfort in the heart of Bukit Bintang. Enjoy <strong>10% off</strong> your stay with promo code
+          <span class="badge bg-light text-primary fw-bold">SAVE10</span> and earn Genius Loyalty Points on every night.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          {% if user.is_staff %}
+            {% if staff_caps.dashboard %}
+              <a class="btn btn-light btn-lg rounded-pill px-4 fw-semibold text-primary" href="{% url 'admin_dashboard' %}">
+                <i class="bi bi-speedometer2 me-1"></i> Go to Admin Dashboard
+              </a>
+            {% elif staff_caps.housekeeping %}
+              <a class="btn btn-light btn-lg rounded-pill px-4 fw-semibold text-primary" href="{% url 'manage_housekeeping' %}">
+                <i class="bi bi-bucket me-1"></i> Go to Housekeeping Panel
+              </a>
+            {% endif %}
+          {% else %}
+            <a class="btn btn-light btn-lg rounded-pill px-4 fw-semibold text-primary" href="{% url 'rooms' %}">
+              Explore Rooms &amp; Suites
+            </a>
+          {% endif %}
+          <a class="btn btn-outline-light btn-lg rounded-pill px-4" href="#location-map">
+            <i class="bi bi-map me-1"></i> View Location
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-4 d-none d-lg-block">
+        <div class="card bg-white bg-opacity-10 border border-white border-opacity-25 text-white p-4 rounded-4">
+          <div class="small text-uppercase opacity-75 fw-semibold mb-1">Member Exclusive Offer</div>
+          <h4 class="fw-bold mb-2">10% Off All Stays</h4>
+          <p class="small opacity-90 mb-3">Valid until March 31, 2027 · Instant QR Check-in &amp; Free Cancellation before payment.</p>
+          <div class="d-flex justify-content-between align-items-center pt-2 border-top border-white border-opacity-25">
+            <span class="small">Promo Code</span>
+            <span class="badge bg-warning text-dark fs-6">SAVE10</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% if not user.is_staff %}
+    <form method="get" action="{% url 'rooms' %}" class="search-bar-box mt-4">
+      <div class="search-bar-inner p-2">
+        <div class="row g-2 align-items-center">
+          <div class="col-lg-3">
+            <input class="form-control border-0" name="q" placeholder="Room No. or Type (e.g. Deluxe)">
+          </div>
+          <div class="col-lg-2">
+            <input class="form-control border-0" type="date" name="check_in" title="Check-in date">
+          </div>
+          <div class="col-lg-2">
+            <input class="form-control border-0" type="date" name="check_out" title="Check-out date">
+          </div>
+          <div class="col-lg-2">
+            <input class="form-control border-0" type="number" min="1" name="capacity" placeholder="Guests (e.g. 2)">
+          </div>
+          <div class="col-lg-3">
+            <button class="btn btn-booking fw-semibold w-100 py-2">
+              <i class="bi bi-search me-1"></i> Check Availability
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<!-- Trust / Value Pillars -->
+<section class="hotel-trust-strip p-4 mb-5">
+  <div class="row g-3 text-center text-md-start">
+    <div class="col-md-3 d-flex align-items-center gap-3">
+      <i class="bi bi-shield-check fs-2 text-primary"></i>
+      <div><div class="fw-bold small">Best Rate Guarantee</div><div class="text-muted" style="font-size:0.8rem;">Direct hotel rates with zero hidden fees</div></div>
+    </div>
+    <div class="col-md-3 d-flex align-items-center gap-3">
+      <i class="bi bi-qr-code-scan fs-2 text-primary"></i>
+      <div><div class="fw-bold small">Instant QR Check-in</div><div class="text-muted" style="font-size:0.8rem;">Fast digital confirmation pass</div></div>
+    </div>
+    <div class="col-md-3 d-flex align-items-center gap-3">
+      <i class="bi bi-gem fs-2 text-primary"></i>
+      <div><div class="fw-bold small">Genius Loyalty Points</div><div class="text-muted" style="font-size:0.8rem;">Earn 1 pt per RM 1 &amp; redeem discounts</div></div>
+    </div>
+    <div class="col-md-3 d-flex align-items-center gap-3">
+      <i class="bi bi-headset fs-2 text-primary"></i>
+      <div><div class="fw-bold small">24/7 Front Desk</div><div class="text-muted" style="font-size:0.8rem;">Dedicated guest support anytime</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Rooms -->
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div>
+    <h3 class="fw-bold mb-1">Featured Rooms &amp; Suites</h3>
+    <p class="text-muted small mb-0">Handpicked accommodations at BOMBOM HOTEL, Kuala Lumpur</p>
+  </div>
+  {% if not user.is_staff %}
+    <a class="btn btn-sm btn-outline-primary fw-semibold" href="{% url 'rooms' %}">View all rooms →</a>
+  {% endif %}
+</div>
+
+<div class="row g-4 mb-5">
+  {% for room in rooms %}
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm border-0 card-hover overflow-hidden">
+      {% if room.image %}
+        <img src="{{ room.image.url }}" class="card-img-top" style="height:260px;object-fit:cover;" alt="Room {{ room.number }}">
+      {% else %}
+        <div class="room-art-modern">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="badge bg-light text-primary fw-semibold">{{ room.room_type.name }}</span>
+            <span class="text-warning small">
+              {% if room.room_type.star_rating == 5 %}★★★★★{% elif room.room_type.star_rating == 4 %}★★★★{% elif room.room_type.star_rating == 3 %}★★★{% elif room.room_type.star_rating == 2 %}★★{% else %}★{% endif %}
+            </span>
+          </div>
+          <div class="opacity-75 small"><i class="bi bi-building me-1"></i> BOMBOM HOTEL · Room {{ room.number }}</div>
+        </div>
+      {% endif %}
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start mb-1">
+          <h5 class="fw-bold mb-0">Room {{ room.number }}</h5>
+          {% if room.average_rating %}
+            <span class="badge bg-primary">★ {{ room.average_rating }} ({{ room.review_count }})</span>
+          {% endif %}
+        </div>
+        <p class="small text-muted mb-2">{{ room.room_type.name }} · Up to {{ room.room_type.capacity }} guests</p>
+        <p class="text-muted small flex-grow-1 mb-2">{{ room.effective_description }}</p>
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          {% for am, icon in room.amenities_with_icons|slice:":3" %}
+            <span class="badge bg-body-tertiary text-body border small"><i class="bi {{ icon }} text-primary me-1"></i>{{ am }}</span>
+          {% endfor %}
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+          <strong class="price fs-5">MYR {{ room.effective_price }} <small>/ night</small></strong>
+          {% if not user.is_staff %}
+            <a class="btn btn-booking btn-sm fw-semibold" href="{% url 'book_room' room.id %}">Book Now</a>
+          {% else %}
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'edit_room' room.id %}">Manage Room</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}<p>No rooms available yet.</p>{% endfor %}
+</div>
+
+<!-- Hotel Amenities Highlight -->
+<section class="mb-5">
+  <h3 class="fw-bold mb-1">Hotel Facilities &amp; Amenities</h3>
+  <p class="text-muted small mb-3">Everything you need for a relaxing business or leisure stay</p>
+  <div class="row g-3">
+    <div class="col-sm-6 col-lg-3"><div class="amenity-tile"><i class="bi bi-cup-straw fs-4 text-primary"></i><span class="fw-semibold small">Restaurant &amp; Dining</span></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="amenity-tile"><i class="bi bi-water fs-4 text-primary"></i><span class="fw-semibold small">Indoor &amp; Outdoor Pools</span></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="amenity-tile"><i class="bi bi-bicycle fs-4 text-primary"></i><span class="fw-semibold small">Fitness Room · Free</span></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="amenity-tile"><i class="bi bi-wifi fs-4 text-primary"></i><span class="fw-semibold small">High-Speed Wi-Fi</span></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="amenity-tile"><i class="bi bi-p-circle fs-4 text-primary"></i><span class="fw-semibold small">Private Parking · Free</span></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="amenity-tile"><i class="bi bi-emoji-smile fs-4 text-primary"></i><span class="fw-semibold small">Children's Pool</span></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="amenity-tile"><i class="bi bi-luggage fs-4 text-primary"></i><span class="fw-semibold small">Luggage Storage · Free</span></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="amenity-tile"><i class="bi bi-award fs-4 text-primary"></i><span class="fw-semibold small">Genius Loyalty Perks</span></div></div>
+  </div>
+</section>
+
+<!-- Location Card -->
+<div class="card border-0 shadow-sm overflow-hidden" id="location-map">
+  <div class="row g-0 align-items-center">
+    <div class="col-lg-5 p-4">
+      <span class="badge bg-primary-subtle text-primary mb-2">LOCATION &amp; DIRECTIONS</span>
+      <h4 class="fw-bold">Visit BOMBOM HOTEL</h4>
+      <p class="text-muted small mb-3">{{ hotel_address }}</p>
+      <div class="d-flex gap-2">
+        <a class="btn btn-booking btn-sm" href="{{ google_maps_directions }}" target="_blank" rel="noopener">Get Directions</a>
+        <a class="btn btn-outline-primary btn-sm" href="{{ google_maps_link }}" target="_blank" rel="noopener">Open Google Maps</a>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <iframe src="{{ google_maps_embed_url }}" width="100%" height="240" style="border:0;display:block;" loading="lazy"></iframe>
+    </div>
+  </div>
+</div>
+{% endblock %}

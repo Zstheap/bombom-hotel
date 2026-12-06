@@ -1,0 +1,204 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}BOMBOM HOTEL{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'hotel/style.css' %}?v=5">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark nav-hotel py-2">
+  <div class="container">
+    <a class="navbar-brand fw-bold fs-4" href="{% url 'home' %}">BOMBOM HOTEL</a>
+    <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="nav">
+      <div class="navbar-nav me-auto gap-1">
+        {% if not user.is_staff %}
+          <a class="nav-link" href="{% url 'rooms' %}">Reserve</a>
+        {% endif %}
+        {% if user.is_authenticated %}
+          {% if not user.is_staff %}
+            <a class="nav-link" href="{% url 'my_bookings' %}">Bookings &amp; Trips</a>
+          {% endif %}
+          {% if user.is_staff %}
+            {% if staff_caps.dashboard %}
+              <a class="nav-link" href="{% url 'admin_dashboard' %}">{{ staff_role_label }}</a>
+            {% elif staff_caps.housekeeping %}
+              <a class="nav-link" href="{% url 'manage_housekeeping' %}">Housekeeping</a>
+            {% elif staff_caps.rooms_view %}
+              <a class="nav-link" href="{% url 'manage_rooms' %}">Staff Panel</a>
+            {% endif %}
+          {% endif %}
+        {% endif %}
+      </div>
+      <div class="navbar-nav ms-auto align-items-lg-center gap-2">
+        <span class="navbar-text text-white fw-semibold small me-1">MYR</span>
+        <button id="themeToggle" type="button" class="btn btn-outline-light btn-sm">Dark Mode</button>
+        {% if user.is_authenticated %}
+          <div class="dropdown">
+            <button class="btn btn-light btn-sm dropdown-toggle fw-semibold d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
+              {% if user_loyalty and user_loyalty.avatar %}
+                <img src="{{ user_loyalty.avatar.url }}" alt="Avatar" class="rounded-circle" style="width:24px;height:24px;object-fit:cover;">
+              {% else %}
+                <span class="rounded-circle bg-warning text-dark d-inline-flex align-items-center justify-content-center fw-bold" style="width:24px;height:24px;font-size:0.75rem;">
+                  {{ user.username|slice:":1"|upper }}
+                </span>
+              {% endif %}
+              <span>
+                {{ user.first_name|default:user.username }}
+                {% if not user.is_staff and user_loyalty %}· {{ user_loyalty.points }} pts{% endif %}
+              </span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow">
+              <li><a class="dropdown-item" href="{% url 'profile' %}">My account &amp; Profile</a></li>
+              {% if not user.is_staff %}
+                <li><a class="dropdown-item" href="{% url 'my_bookings' %}">Bookings &amp; Trips</a></li>
+              {% endif %}
+              {% if user.is_staff %}
+                {% if staff_caps.dashboard %}
+                  <li><a class="dropdown-item" href="{% url 'admin_dashboard' %}">{{ staff_role_label }} Dashboard</a></li>
+                {% elif staff_caps.housekeeping %}
+                  <li><a class="dropdown-item" href="{% url 'manage_housekeeping' %}">Housekeeping Panel</a></li>
+                {% endif %}
+              {% endif %}
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="post" action="{% url 'logout' %}" class="px-3">{% csrf_token %}
+                  <button class="btn btn-sm btn-outline-danger w-100">Sign out</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        {% else %}
+          <a class="btn btn-outline-light btn-sm" href="{% url 'register' %}">Register</a>
+          <a class="btn btn-light btn-sm fw-semibold text-primary" href="{% url 'login' %}">Sign in</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+{% block hero %}{% endblock %}
+<main class="container py-4">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show">
+        {{ message }}
+        <button class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="bg-body-tertiary border-top mt-5 pt-5 pb-4">
+  <div class="container">
+    <div class="row g-4 pb-4 border-bottom">
+      <div class="col-6 col-md-3">
+        <h6 class="fw-bold mb-3">Contact us</h6>
+        <ul class="list-unstyled small d-flex flex-column gap-2 text-muted mb-3">
+          <li>Customer support: +60 3-2145 8899</li>
+          <li>Service Guarantee</li>
+          <li>{{ hotel_address|default:"Jalan Bukit Bintang, 55100 Kuala Lumpur" }}</li>
+        </ul>
+        <div class="d-flex gap-2">
+          <span class="badge rounded-circle bg-secondary p-2"><i class="bi bi-facebook"></i></span>
+          <span class="badge rounded-circle bg-secondary p-2"><i class="bi bi-twitter-x"></i></span>
+          <span class="badge rounded-circle bg-secondary p-2"><i class="bi bi-youtube"></i></span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <h6 class="fw-bold mb-3">About</h6>
+        <ul class="list-unstyled small d-flex flex-column gap-2">
+          <li><a class="text-decoration-none text-muted" href="{% url 'home' %}">About BOMBOM HOTEL</a></li>
+          {% if not user.is_staff %}
+            <li><a class="text-decoration-none text-muted" href="{% url 'rooms' %}">Rooms &amp; Rates</a></li>
+          {% endif %}
+          <li><a class="text-decoration-none text-muted" href="{% url 'home' %}#faq-section">FAQs &amp; Policies</a></li>
+          <li><a class="text-decoration-none text-muted" href="{% url 'home' %}#location-map">Location &amp; Directions</a></li>
+        </ul>
+      </div>
+      <div class="col-6 col-md-3">
+        <h6 class="fw-bold mb-3">Other services</h6>
+        <ul class="list-unstyled small d-flex flex-column gap-2">
+          {% if user.is_authenticated %}
+            <li><a class="text-decoration-none text-muted" href="{% url 'profile' %}">Genius Loyalty Rewards</a></li>
+            {% if not user.is_staff %}
+              <li><a class="text-decoration-none text-muted" href="{% url 'my_bookings' %}">Bookings &amp; QR Pass</a></li>
+            {% endif %}
+          {% else %}
+            <li><a class="text-decoration-none text-muted" href="{% url 'login' %}">Member Sign in</a></li>
+            <li><a class="text-decoration-none text-muted" href="{% url 'register' %}">Create Account</a></li>
+          {% endif %}
+          <li><a class="text-decoration-none text-muted" href="{% url 'forgot_password' %}">Reset Password (OTP)</a></li>
+        </ul>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="small text-muted mb-2 fw-semibold">Payment methods</div>
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          <span class="badge bg-light text-dark border">VISA</span>
+          <span class="badge bg-light text-dark border">Mastercard</span>
+          <span class="badge bg-light text-dark border">Apple Pay</span>
+          <span class="badge bg-light text-dark border">Link</span>
+          <span class="badge bg-light text-dark border">G Pay</span>
+        </div>
+        <div class="small text-muted mb-2 fw-semibold">Our partners</div>
+        <div class="d-flex gap-2 align-items-center">
+          <span class="badge bg-primary-subtle text-primary border">Google Maps</span>
+          <span class="badge bg-success-subtle text-success border">QR Check-in</span>
+        </div>
+      </div>
+    </div>
+    <div class="text-center text-muted small pt-3">
+      Copyright &copy; 2026 BOMBOM HOTEL Kuala Lumpur. All rights reserved.<br>
+      <span>Jalan Bukit Bintang, 55100 Kuala Lumpur, Malaysia</span>
+    </div>
+  </div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(function() {
+  const html = document.documentElement;
+  const btn = document.getElementById("themeToggle");
+  const saved = localStorage.getItem("bombom_theme") || "light";
+  html.setAttribute("data-bs-theme", saved);
+  btn.textContent = saved === "dark" ? "Light Mode" : "Dark Mode";
+  btn.addEventListener("click", function() {
+    const next = html.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
+    html.setAttribute("data-bs-theme", next);
+    localStorage.setItem("bombom_theme", next);
+    btn.textContent = next === "dark" ? "Light Mode" : "Dark Mode";
+  });
+})();
+</script>
+
+<!-- Validation / Error Pop-up Modal -->
+<div class="modal fade" id="validationPopupModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-danger border-2">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title fw-bold">⚠ Attention Required</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="validationPopupBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-bs-dismiss="modal">OK, Got It</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const errItems = Array.from(document.querySelectorAll("ul.errorlist li, .alert-danger"));
+  if (errItems.length > 0) {
+    const body = document.getElementById("validationPopupBody");
+    const uniqueMsgs = [...new Set(errItems.map(el => el.textContent.trim()).filter(Boolean))];
+    if (uniqueMsgs.length > 0 && body) {
+      body.innerHTML = "<ul class='mb-0 text-danger fw-semibold'>" + uniqueMsgs.map(m => "<li>" + m.replace(/</g, "&lt;") + "</li>").join("") + "</ul>";
+      new bootstrap.Modal(document.getElementById("validationPopupModal")).show();
+    }
+  }
+});
+</script>
+</body>
+</html>

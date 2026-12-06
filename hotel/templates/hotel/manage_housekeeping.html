@@ -1,0 +1,41 @@
+{% extends "hotel/admin_base.html" %}
+{% block title %}Housekeeping Status | BOMBOM HOTEL{% endblock %}
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-0">Housekeeping Room Status</h2>
+    <p class="small text-muted mb-0">Rooms automatically become Dirty after guest check-out. Front Desk can only check in guests to Ready rooms.</p>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Room</th><th>Type</th><th>Active</th><th>Housekeeping Status</th><th>Update Status</th></tr></thead>
+      <tbody>
+        {% for r in rooms %}
+        <tr>
+          <td class="fw-bold">{{ r.number }}</td>
+          <td>{{ r.room_type.name }}</td>
+          <td>{% if r.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}</td>
+          <td>
+            <span class="badge {% if r.housekeeping_status == 'READY' %}bg-success{% elif r.housekeeping_status == 'CLEANING' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+              {{ r.get_housekeeping_status_display }}
+            </span>
+          </td>
+          <td>
+            <form method="post" action="{% url 'update_housekeeping' r.id %}" class="d-flex gap-2">{% csrf_token %}
+              <select name="housekeeping_status" class="form-select form-select-sm" style="max-width:210px;" onchange="this.form.submit()">
+                {% for code, label in hk_choices %}
+                  <option value="{{ code }}" {% if r.housekeeping_status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-4 admin-shell">
+  <div class="col-lg-3 col-xl-2">
+    <aside class="admin-sidebar h-100 shadow-sm">
+      <div class="d-flex align-items-center gap-2 px-2 pb-3 mb-3 border-bottom border-secondary border-opacity-25">
+        <span class="badge bg-primary rounded-2 p-2">BH</span>
+        <div>
+          <div class="fw-bold text-white small">BOMBOM</div>
+          <div style="font-size:0.72rem;" class="text-secondary">{{ staff_role_label }} Panel</div>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-between gap-1 mb-2">
+        {% if staff_caps.dashboard %}
+          <a class="side-link flex-grow-1 {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}" href="{% url 'admin_dashboard' %}">
+            <span>⊞ Dashboard</span>
+          </a>
+        {% elif staff_caps.housekeeping %}
+          <a class="side-link flex-grow-1 {% if request.resolver_match.url_name == 'manage_housekeeping' %}active{% endif %}" href="{% url 'manage_housekeeping' %}">
+            <span>🧹 Housekeeping</span>
+          </a>
+        {% else %}
+          <a class="side-link flex-grow-1" href="{% url 'manage_rooms' %}">
+            <span>🛏 Rooms</span>
+          </a>
+        {% endif %}
+        <button class="admin-plus-btn" type="button" id="toggleMoreMenu" data-bs-toggle="collapse" data-bs-target="#adminMoreMenu" aria-expanded="false" title="Show more features">+</button>
+      </div>
+
+      <div class="collapse {% if request.resolver_match.url_name != 'admin_dashboard' %}show{% endif %}" id="adminMoreMenu">
+        <div class="d-flex flex-column gap-1 ps-2 pt-1 border-start border-secondary border-opacity-25 ms-2">
+          {% if staff_caps.bookings %}<a class="side-link {% if request.resolver_match.url_name == 'admin_reservations' %}active{% endif %}" href="{% url 'admin_reservations' %}">📋 Reservations</a>{% endif %}
+          {% if staff_caps.bookings %}<a class="side-link {% if request.resolver_match.url_name == 'room_calendar' %}active{% endif %}" href="{% url 'room_calendar' %}">📅 Room Calendar</a>{% endif %}
+          {% if staff_caps.dashboard and staff_caps.housekeeping %}<a class="side-link {% if request.resolver_match.url_name == 'manage_housekeeping' %}active{% endif %}" href="{% url 'manage_housekeeping' %}">🧹 Housekeeping</a>{% endif %}
+          {% if staff_caps.rooms_view %}<a class="side-link {% if 'room' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'manage_rooms' %}">🛏 Rooms &amp; Gallery</a>{% endif %}
+          <a class="side-link {% if 'staff' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'manage_staff' %}">👥 Staffs</a>
+          {% if staff_caps.promos %}<a class="side-link {% if request.resolver_match.url_name == 'manage_promos' %}active{% endif %}" href="{% url 'manage_promos' %}">🏷 Promo Codes</a>{% endif %}
+          {% if staff_caps.reports %}<a class="side-link" href="{% url 'admin_report' %}">⬇ CSV Report</a>{% endif %}
+          {% if staff_caps.reminders %}<form method="post" action="{% url 'admin_send_reminders' %}" class="mt-1">{% csrf_token %}
+            <button class="side-link w-100 border-0 bg-transparent text-start">✉ Send Check-in Reminders</button>
+          </form>{% endif %}
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div class="col-lg-9 col-xl-10">
+    {% block admin_content %}{% endblock %}
+  </div>
+</div>
+<script>
+(function() {
+  const btn = document.getElementById("toggleMoreMenu");
+  const menu = document.getElementById("adminMoreMenu");
+  if (!btn || !menu) return;
+  const syncIcon = () => { btn.textContent = menu.classList.contains("show") ? "−" : "+"; };
+  syncIcon();
+  menu.addEventListener("shown.bs.collapse", syncIcon);
+  menu.addEventListener("hidden.bs.collapse", syncIcon);
+})();
+</script>
+{% endblock %}

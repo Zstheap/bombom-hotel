@@ -1,0 +1,202 @@
+{% extends "hotel/admin_base.html" %}
+{% block title %}Admin Dashboard | BOMBOM HOTEL{% endblock %}
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+  <h3 class="fw-bold mb-0">Dashboard</h3>
+  <form method="get" class="d-flex gap-2" style="min-width:280px;">
+    <input class="form-control form-control-sm rounded-pill px-3" name="q" value="{{ q }}" placeholder="Search booking, room, member...">
+    <button class="btn btn-sm btn-booking rounded-pill px-3">Search</button>
+  </form>
+</div>
+
+<div class="row g-3">
+  <!-- Left 8 columns: KPIs + Charts + Booking List -->
+  <div class="col-xl-8">
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3"><div class="admin-kpi-card"><div class="text-muted small">Total Revenue</div><h4 class="fw-bold mb-0 mt-1">RM {{ revenue }}</h4><span class="badge bg-info-subtle text-info mt-1">Paid stays</span></div></div>
+      <div class="col-6 col-md-3"><div class="admin-kpi-card"><div class="text-muted small">Total Bookings</div><h4 class="fw-bold mb-0 mt-1">{{ booking_count }}</h4><span class="badge bg-primary-subtle text-primary mt-1">{{ pending_count }} pending</span></div></div>
+      <div class="col-6 col-md-3"><div class="admin-kpi-card"><div class="text-muted small">Checked In</div><h4 class="fw-bold mb-0 mt-1">{{ checked_in_count }}</h4><span class="badge bg-success-subtle text-success mt-1">In-house</span></div></div>
+      <div class="col-6 col-md-3"><div class="admin-kpi-card"><div class="text-muted small">Checked Out</div><h4 class="fw-bold mb-0 mt-1">{{ checked_out_count }}</h4><span class="badge bg-secondary-subtle text-secondary mt-1">{{ monthly_new_members }} new members</span></div></div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0">Revenue (Last 6 Months)</h6>
+          <span class="small text-muted">Popular: <strong>{{ popular_room_type }}</strong></span>
+        </div>
+        <canvas id="revenueChart" height="125"></canvas>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <h6 class="fw-bold mb-3">Booking Status</h6>
+            <canvas id="statusChart" height="170"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <h6 class="fw-bold mb-3">Revenue by Room Type</h6>
+            <table class="table table-sm mb-0">
+              <thead><tr><th>Type</th><th>Bookings</th><th>Revenue</th></tr></thead>
+              <tbody>
+                {% for item in revenue_by_type %}
+                <tr><td>{{ item.name }}</td><td>{{ item.count }}</td><td class="fw-semibold">RM {{ item.revenue }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm" id="reservations">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <div class="d-flex align-items-center gap-2"><h6 class="fw-bold mb-0">Recent Bookings</h6><a class="small text-decoration-none" href="{% url 'admin_reservations' %}">View All →</a></div>
+          <form class="d-flex gap-2">
+            <input type="hidden" name="q" value="{{ q }}">
+            <select class="form-select form-select-sm" name="status" onchange="this.form.submit()">
+              <option value="">All Status</option>
+              {% for code, label in status_choices %}
+                <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </form>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>ID</th><th>Guest</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for b in latest %}
+              <tr>
+                <td>#{{ b.id }}</td>
+                <td>{{ b.member.username }}</td>
+                <td>{{ b.room.number }}</td>
+                <td class="small">{{ b.check_in }}</td>
+                <td class="small">{{ b.check_out }}</td>
+                <td class="fw-semibold">RM {{ b.total }}</td>
+                <td>
+                  {% if staff_caps.bookings %}
+                  <form method="post" action="{% url 'admin_booking' b.id %}">{% csrf_token %}
+                    <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                      {% for code, label in b.status_options %}
+                        <option value="{{ code }}" {% if b.status == code %}selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                  </form>
+                  {% else %}<span class="badge bg-light text-dark border">{{ b.get_status_display }}</span>{% endif %}
+                </td>
+              </tr>
+              {% empty %}<tr><td colspan="7" class="text-center text-muted">No matching reservations.</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right 4 columns: Room Occupancy + Overall Ratings + Recent Activity -->
+  <div class="col-xl-4 d-flex flex-column gap-3">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h6 class="fw-bold mb-2">Today's Arrivals</h6>
+        {% for b in arrivals %}
+          <div class="d-flex justify-content-between align-items-center small py-1 border-bottom">
+            <span>#{{ b.id }} {{ b.member.username }} · {{ b.room.number }}</span>
+            <span>
+              {% if b.member_level >= 2 %}<span class="badge bg-warning text-dark">Priority</span>{% endif %}
+              {% if b.member_level >= 3 %}<span class="badge bg-secondary">late check-out</span>{% endif %}
+            </span>
+          </div>
+        {% empty %}<div class="small text-muted">No paid arrivals today.</div>{% endfor %}
+      </div>
+    </div>
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h6 class="fw-bold mb-2">Room Occupancy</h6>
+        <div class="d-flex align-items-baseline gap-2 mb-2">
+          <h3 class="fw-bold mb-0">{{ active_rooms }}</h3>
+          <span class="small text-muted">Total Active Rooms ({{ occupancy_rate }}% occupied tonight)</span>
+        </div>
+        <div class="progress mb-3" style="height:10px;">
+          <div class="progress-bar bg-info" style="width:{{ occupancy_rate }}%;"></div>
+        </div>
+        <div class="row small text-muted g-2">
+          <div class="col-6"><span class="text-info fw-bold">●</span> {{ occupied_today }} Occupied</div>
+          <div class="col-6"><span class="text-secondary fw-bold">●</span> {{ available_today }} Available</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3">Overall Ratings</h6>
+        <div class="d-flex align-items-center gap-3 mb-2">
+          <span class="badge bg-info-subtle text-info fs-4 px-3 py-2">{% if overall_rating %}{{ overall_rating }}{% else %}-{% endif %}</span>
+          <div>
+            <div class="fw-bold">{% if overall_rating %}Guest Rating / 5.0{% else %}No Reviews Yet{% endif %}</div>
+            <div class="small text-muted">{{ review_count }} verified review{{ review_count|pluralize }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm flex-grow-1">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0">Recent Activity</h6>
+          <a class="small text-decoration-none" href="{% url 'manage_staff' %}">See All</a>
+        </div>
+        <div class="d-flex flex-column gap-3">
+          {% for act in recent_activities %}
+          <div class="d-flex gap-2 align-items-start small">
+            <span class="badge bg-primary-subtle text-primary rounded-circle p-2">●</span>
+            <div>
+              <div class="fw-semibold">{{ act.action }} <span class="text-muted fw-normal">{{ act.target }}</span></div>
+              <div class="text-muted" style="font-size:0.75rem;">{{ act.actor.username|default:"System" }} · {{ act.created_at|date:"Y-m-d H:i" }}</div>
+            </div>
+          </div>
+          {% empty %}
+          <div class="small text-muted">No recent activities yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById("revenueChart"), {
+  type: "line",
+  data: {
+    labels: {{ month_labels_json|safe }},
+    datasets: [{
+      label: "Revenue (RM)",
+      data: {{ month_values_json|safe }},
+      borderColor: "#0ea5e9",
+      backgroundColor: "rgba(14, 165, 233, 0.14)",
+      fill: true,
+      tension: 0.35
+    }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+});
+new Chart(document.getElementById("statusChart"), {
+  type: "doughnut",
+  data: {
+    labels: {{ status_labels_json|safe }},
+    datasets: [{
+      data: {{ status_counts_json|safe }},
+      backgroundColor: ["#febb02", "#198754", "#0ea5e9", "#6f42c1", "#6c757d"]
+    }]
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,4 @@
+Django>=5.2,<6.0
+Pillow>=10.0
+qrcode>=7.4
+stripe>=8.0
