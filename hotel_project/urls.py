@@ -2,7 +2,8 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
-from django.urls import path, include
+from django.urls import path, include, re_path
+from django.views.static import serve
 from hotel import views
 from hotel.forms import EmailOrUsernameAuthenticationForm
 
@@ -18,6 +19,7 @@ urlpatterns = [
     path("register/", views.register, name="register"),
     path("profile/", views.profile, name="profile"),
     path("profile/edit/", views.edit_profile, name="edit_profile"),
+    path("profile/password/", views.change_password, name="change_password"),
     path("profile/delete/", views.delete_account, name="delete_account"),
     path("accounts/forgot-password/", views.forgot_password, name="forgot_password"),
     path("accounts/reset-password-otp/", views.reset_password_otp, name="reset_password_otp"),
@@ -62,5 +64,6 @@ urlpatterns = [
     path("admin-panel/staff/<int:user_id>/delete/", views.delete_staff, name="delete_staff"),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+urlpatterns += [
+    re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT}),
+]

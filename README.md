@@ -67,3 +67,18 @@ Only a superuser can edit, deactivate or delete a superuser account.
 - Behind a reverse proxy, make sure `REMOTE_ADDR` is the real client address, or the per-IP limits will count the proxy.
 - Closing a member account keeps bookings and payments but removes the personal details.
 - Run `py manage.py send_checkin_reminders` from a daily scheduler; failed emails stay unsent and are retried.
+
+
+## Cloud Deployment (Render / Railway)
+1. Push this `HotelReservationDjango` project to a GitHub repository.
+2. Create a new **Web Service** on Render (or Railway) connected to that repo:
+   - **Build Command**: `bash build.sh`
+   - **Start Command**: `gunicorn hotel_project.wsgi:application --bind 0.0.0.0:$PORT`
+3. Set Environment Variables in the platform dashboard:
+   - `DJANGO_DEBUG`: `False`
+   - `DJANGO_SECRET_KEY`: (any long random string)
+   - `DJANGO_ALLOWED_HOSTS`: `your-app-name.onrender.com`
+   - `EMAIL_HOST`: `smtp.gmail.com`
+   - `EMAIL_HOST_USER`: your Gmail address
+   - `EMAIL_HOST_PASSWORD`: your 16-char Google App Password
+   - `STRIPE_SECRET_KEY`: `sk_test_...`

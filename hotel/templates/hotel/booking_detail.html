@@ -3,7 +3,17 @@
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-lg-9">
-    <div class="mb-3"><a class="text-decoration-none" href="{% url 'my_bookings' %}">← Back to Bookings &amp; Trips</a></div>
+    <div class="mb-3">
+      {% if user.is_staff %}
+        {% if request.GET.from == "reservations" or not staff_caps.dashboard %}
+          <a class="text-decoration-none" href="{% url 'admin_reservations' %}">← Back to Reservations</a>
+        {% else %}
+          <a class="text-decoration-none" href="{% url 'admin_dashboard' %}">← Back to Dashboard</a>
+        {% endif %}
+      {% else %}
+        <a class="text-decoration-none" href="{% url 'my_bookings' %}">← Back to Bookings &amp; Trips</a>
+      {% endif %}
+    </div>
     <div class="card shadow-sm border-0 overflow-hidden">
       <div class="voucher-header p-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
@@ -119,10 +129,18 @@
           {% if booking.status == 'PENDING' or booking.status == 'PAID' %}
             <form method="post" action="{% url 'cancel_booking' booking.id %}" onsubmit="return confirm('Cancel this booking? Estimated refund: RM {{ refund_amt }} ({{ refund_pct }}%).');">
               {% csrf_token %}
-              <button class="btn btn-outline-danger">Cancel Booking{% if booking.status == 'PAID' %} (Refund RM {{ refund_amt }}){% endif %}</button>
+              <button class="btn btn-outline-danger">Cancel Booking{% if booking.status == 'PAID' and refund_amt > 0 %} (Refund RM {{ refund_amt }}){% endif %}</button>
             </form>
           {% endif %}
-          <a class="btn btn-outline-secondary" href="{% url 'my_bookings' %}">Back to My Bookings</a>
+          {% if user.is_staff %}
+            {% if request.GET.from == "reservations" or not staff_caps.dashboard %}
+              <a class="btn btn-outline-secondary" href="{% url 'admin_reservations' %}">Back to Reservations</a>
+            {% else %}
+              <a class="btn btn-outline-secondary" href="{% url 'admin_dashboard' %}">Back to Dashboard</a>
+            {% endif %}
+          {% else %}
+            <a class="btn btn-outline-secondary" href="{% url 'my_bookings' %}">Back to My Bookings</a>
+          {% endif %}
         </div>
       </div>
     </div>

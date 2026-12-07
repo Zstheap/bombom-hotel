@@ -87,3 +87,12 @@ EMAIL_VERIFY_MAX_AGE = 60 * 60 * 24
 # Stripe Checkout (set your sk_test_... / pk_test_... keys via environment variables)
 STRIPE_PUBLIC_KEY = os.environ.get("STRIPE_PUBLIC_KEY", "")
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get(
+        "DJANGO_CSRF_TRUSTED_ORIGINS",
+        "https://*.onrender.com,https://*.up.railway.app,https://*.pythonanywhere.com",
+    ).split(",")
+    if origin.strip()
+]

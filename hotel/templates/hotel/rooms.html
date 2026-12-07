@@ -85,7 +85,12 @@
             <div class="fw-bold small mb-1">
               Budget <span class="fw-normal text-muted" id="budgetDisplay">(RM {{ min_price|default:"0" }} - RM {{ max_price|default:"850+" }})</span>
             </div>
-            <input type="range" class="form-range" id="budgetSlider" min="0" max="850" step="50" value="{{ max_price|default:'850' }}">
+            <div class="dual-range-wrap my-2">
+              <div class="dual-range-track"></div>
+              <div class="dual-range-fill" id="dualRangeFill"></div>
+              <input type="range" id="minBudgetSlider" min="0" max="850" step="50" value="{{ min_price|default:'0' }}">
+              <input type="range" id="maxBudgetSlider" min="0" max="850" step="50" value="{{ max_price|default:'850' }}">
+            </div>
             <input type="hidden" name="min_price" id="minPriceInput" value="{{ min_price }}">
             <input type="hidden" name="max_price" id="maxPriceInput" value="{{ max_price }}">
             <div class="d-flex flex-wrap gap-1 mt-2">
@@ -226,13 +231,32 @@
 
 <script>
 (function() {
-  const slider = document.getElementById("budgetSlider");
+  const minSlider = document.getElementById("minBudgetSlider");
+  const maxSlider = document.getElementById("maxBudgetSlider");
+  const fillBar = document.getElementById("dualRangeFill");
   const minInput = document.getElementById("minPriceInput");
   const maxInput = document.getElementById("maxPriceInput");
   const display = document.getElementById("budgetDisplay");
   const form = document.getElementById("sidebarFilterForm");
   const results = document.getElementById("roomsResultContainer");
   const heading = document.getElementById("roomsCountHeading");
+
+  function syncDualSlider(changedEl) {
+    let minVal = parseInt(minSlider.value, 10);
+    let maxVal = parseInt(maxSlider.value, 10);
+    if (minVal > maxVal) {
+      if (changedEl === minSlider) { minVal = maxVal; minSlider.value = minVal; }
+      else { maxVal = minVal; maxSlider.value = maxVal; }
+    }
+    const leftPct = (minVal / 850) * 100;
+    const rightPct = (maxVal / 850) * 100;
+    fillBar.style.left = leftPct + "%";
+    fillBar.style.width = (rightPct - leftPct) + "%";
+    minInput.value = minVal === 0 ? "" : String(minVal);
+    maxInput.value = maxVal === 850 ? "" : String(maxVal);
+    display.textContent = "(RM " + minVal + " - RM " + (maxVal === 850 ? "850+" : maxVal) + ")";
+  }
+  syncDualSlider();
 
   function applyRoomFilters() {
     const params = new URLSearchParams(new FormData(form));
@@ -249,24 +273,24 @@
       });
   }
 
-  slider.addEventListener("input", function() {
-    minInput.value = "0";
-    maxInput.value = slider.value === "850" ? "" : slider.value;
-    display.textContent = "(RM 0 - RM " + (slider.value === "850" ? "850+" : slider.value) + ")";
-  });
-  slider.addEventListener("change", function() {
-    document.querySelectorAll(".budget-pill").forEach(b => {
-      b.classList.remove("btn-primary");
-      b.classList.add("btn-light", "border");
+  [minSlider, maxSlider].forEach(function(sl) {
+    sl.addEventListener("input", function() { syncDualSlider(sl); });
+    sl.addEventListener("change", function() {
+      document.querySelectorAll(".budget-pill").forEach(b => {
+        b.classList.remove("btn-primary");
+        b.classList.add("btn-light", "border");
+      });
+      applyRoomFilters();
     });
-    applyRoomFilters();
   });
 
   document.querySelectorAll(".budget-pill").forEach(function(btn) {
     btn.addEventListener("click", function() {
       minInput.value = btn.dataset.min;
       maxInput.value = btn.dataset.max;
-      display.textContent = "(RM " + btn.dataset.min + " - RM " + (btn.dataset.max || "850+") + ")";
+      minSlider.value = btn.dataset.min || "0";
+      maxSlider.value = btn.dataset.max || "850";
+      syncDualSlider();
       document.querySelectorAll(".budget-pill").forEach(b => {
         b.classList.remove("btn-primary");
         b.classList.add("btn-light", "border");

@@ -53,6 +53,7 @@
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow">
               <li><a class="dropdown-item" href="{% url 'profile' %}">My account &amp; Profile</a></li>
+              <li><a class="dropdown-item" href="{% url 'change_password' %}">Change Password</a></li>
               {% if not user.is_staff %}
                 <li><a class="dropdown-item" href="{% url 'my_bookings' %}">Bookings &amp; Trips</a></li>
               {% endif %}

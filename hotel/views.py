@@ -11,7 +11,8 @@ from django.conf import settings
 from django.contrib import messages
 import secrets
 import time
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.utils.crypto import constant_time_compare, salted_hmac
@@ -342,7 +343,7 @@ def rooms(request):
         qs = qs.none()  # never show rooms as available for dates that cannot be booked
     else:
         qs = qs.exclude(pk__in=Booking.objects.overlapping(ci, co).values("room_id"))
-        availability_note = f"Showing {qs.count()} available room(s) from {ci} to {co}. Already booked rooms are hidden."
+        availability_note = f"Showing {qs.count()} available room(s) from {ci} to {co}."
 
     if sort == "price_desc":
         qs = qs.order_by("-display_price", "number")
@@ -1473,3 +1474,17 @@ def stripe_success(request, booking_id):
 
     messages.success(request, f"Stripe payment confirmed! Receipt sent for Booking #{booking.pk}.")
     return redirect("booking_detail", booking_id=booking.pk)
+
+
+@login_required
+def change_password(request):
+    if request.method == "POST":
+        form = PasswordChangeForm(request.user, request.POST)
+        if form.is_valid():
+            user = form.save()
+            update_session_auth_hash(request, user)
+            messages.success(request, "Your password has been changed successfully.")
+            return redirect("edit_profile")
+    else:
+        form = PasswordChangeForm(request.user)
+    return render(request, "hotel/change_password.html", {"form": form})
