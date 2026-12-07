@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}BOMBOM HOTEL{% endblock %}</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'hotel/style.css' %}?v=5">
+  <link rel="stylesheet" href="{% static 'hotel/style.css' %}?v=13">
 </head>
 <body>
 <nav class="navbar navbar-expand-lg navbar-dark nav-hotel py-2">
@@ -199,6 +199,27 @@ document.addEventListener("DOMContentLoaded", function() {
       new bootstrap.Modal(document.getElementById("validationPopupModal")).show();
     }
   }
+});
+</script>
+
+<script>
+// Subtle submit loading feedback for POST forms (prevents double-submit)
+document.addEventListener("submit", function(e) {
+  const form = e.target;
+  if (!form || (form.method || "").toLowerCase() !== "post" || form.dataset.noLoading) return;
+  const btn = form.querySelector('button[type="submit"]:not([disabled]), button:not([type]):not([disabled])');
+  if (!btn || btn.dataset.loadingActive) return;
+  btn.dataset.loadingActive = "1";
+  btn.dataset.originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Processing...';
+});
+window.addEventListener("pageshow", function() {
+  document.querySelectorAll('button[data-loading-active="1"]').forEach(function(btn) {
+    btn.disabled = false;
+    btn.innerHTML = btn.dataset.originalHtml || btn.innerHTML;
+    delete btn.dataset.loadingActive;
+  });
 });
 </script>
 </body>

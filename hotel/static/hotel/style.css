@@ -251,3 +251,81 @@ ul.errorlist {
   border: 2px solid #003580;
   cursor: pointer;
 }
+
+/* === BOMBOM Business Micro-Interactions === */
+@keyframes bombomFadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes bombomSlideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+body, .card, .search-bar-inner, .stat-card, .admin-kpi-card {
+  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+}
+
+main.container {
+  animation: bombomFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.alert {
+  animation: bombomSlideDown 0.22s ease both;
+}
+
+.dropdown-menu.show {
+  animation: bombomFadeUp 0.16s ease both;
+}
+
+.btn {
+  transition: transform 0.14s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn-booking:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 108, 228, 0.28);
+}
+
+.card-hover {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+.card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(0, 53, 128, 0.14) !important;
+}
+.card-hover img {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.card-hover:hover img {
+  transform: scale(1.03);
+}
+
+.stat-card, .admin-kpi-card, .amenity-tile {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.stat-card:hover, .admin-kpi-card:hover, .amenity-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 53, 128, 0.1);
+}
+
+.admin-sidebar .side-link {
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+.admin-sidebar .side-link:hover {
+  transform: translateX(3px);
+}
+
+.table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
