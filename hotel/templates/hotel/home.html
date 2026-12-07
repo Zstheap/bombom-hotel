@@ -208,7 +208,7 @@
           <div class="d-flex justify-content-between align-items-center">
             <span class="badge bg-light text-primary fw-semibold">{{ room.room_type.name }}</span>
             <span class="text-warning small">
-              {% if room.room_type.star_rating == 5 %}★★★★★{% elif room.room_type.star_rating == 4 %}★★★★{% elif room.room_type.star_rating == 3 %}★★★{% elif room.room_type.star_rating == 2 %}★★{% else %}★{% endif %}
+              {% if room.display_stars == 5 %}★★★★★{% elif room.display_stars == 4 %}★★★★{% elif room.display_stars == 3 %}★★★{% elif room.display_stars == 2 %}★★{% else %}★{% endif %}
             </span>
           </div>
           <div class="opacity-75 small"><i class="bi bi-building me-1"></i> BOMBOM HOTEL · Room {{ room.number }}</div>

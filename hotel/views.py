@@ -307,7 +307,9 @@ def rooms(request):
         qs = qs.filter(room_type__capacity__gte=int(capacity))
     selected_stars = [s for s in request.GET.getlist("stars") if is_small_int(s)]
     if selected_stars:
-        qs = qs.filter(room_type__star_rating__in=[int(s) for s in selected_stars])
+        star_ints = {int(s) for s in selected_stars}
+        matched_ids = [r.pk for r in qs.prefetch_related("reviews") if r.display_stars in star_ints]
+        qs = qs.filter(pk__in=matched_ids)
     selected_amenities = [a.strip() for a in request.GET.getlist("amenities") if a.strip()]
     for am in selected_amenities:
         qs = qs.filter(Q(amenities__icontains=am) | Q(room_type__amenities__icontains=am))
@@ -391,7 +393,7 @@ def book_room(request, room_id):
             # Lock first, then validate, so two requests cannot both pass the checks.
             Room.objects.select_for_update().get(pk=room.pk)
             loyalty = LoyaltyAccount.objects.select_for_update().get(pk=loyalty.pk)
-            form = BookingForm(request.POST, room=room)
+            form = BookingForm(request.POST, room=room, loyalty_points=loyalty.points)
             if form.is_valid() and Booking.objects.filter(
                 member=request.user, status="PENDING"
             ).count() >= settings.MAX_PENDING_BOOKINGS:
@@ -416,10 +418,11 @@ def book_room(request, room_id):
 
                 points_used = 0
                 points_discount = Decimal("0.00")
-                if not form.errors and form.cleaned_data.get("redeem_points") and loyalty.points > 0:
+                requested_pts = int(form.cleaned_data.get("redeem_points") or 0)
+                if not form.errors and requested_pts in (100, 200, 300) and loyalty.points >= requested_pts and loyalty.points >= 100:
                     remaining = max(Decimal("0.00"), subtotal - discount)
                     max_pts_for_total = int(remaining * 10)
-                    points_used = min(loyalty.points, max_pts_for_total)
+                    points_used = min(requested_pts, loyalty.points, 300, max_pts_for_total)
                     points_discount = (Decimal(points_used) / Decimal("10")).quantize(Decimal("0.01"))
 
                 if not form.errors:
@@ -460,8 +463,9 @@ def book_room(request, room_id):
         except ValueError:
             pass
         form = BookingForm(
-            initial={"check_in": initial_ci, "check_out": initial_co, "guests": 1},
+            initial={"check_in": initial_ci, "check_out": initial_co, "guests": 1, "redeem_points": 0},
             room=room,
+            loyalty_points=loyalty.points,
         )
 
     ctx = {

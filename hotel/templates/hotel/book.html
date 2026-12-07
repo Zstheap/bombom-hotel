@@ -11,7 +11,7 @@
     <div class="d-flex align-items-center gap-2 flex-wrap">
       <h2 class="fw-bold mb-0">Bombom Hotel – Room {{ room.number }}</h2>
       <span class="text-warning fs-5">
-        {% if room.room_type.star_rating == 5 %}★★★★★{% elif room.room_type.star_rating == 4 %}★★★★{% elif room.room_type.star_rating == 3 %}★★★{% elif room.room_type.star_rating == 2 %}★★{% else %}★{% endif %}
+        {% if room.display_stars == 5 %}★★★★★{% elif room.display_stars == 4 %}★★★★{% elif room.display_stars == 3 %}★★★{% elif room.display_stars == 2 %}★★{% else %}★{% endif %}
       </span>
       <span class="badge bg-primary-subtle text-primary">{{ room.room_type.name }}</span>
     </div>
@@ -209,15 +209,8 @@
           {{ form.non_field_errors }}
           {% for field in form %}
             <div class="mb-3">
-              {% if field.name == "redeem_points" %}
-                <div class="form-check">
-                  {{ field }}
-                  <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-                </div>
-              {% else %}
-                <label class="form-label fw-semibold small">{{ field.label }}</label>
-                {{ field }}
-              {% endif %}
+              <label class="form-label fw-semibold small">{{ field.label }}</label>
+              {{ field }}
               {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
               {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
             </div>

@@ -111,7 +111,8 @@
             <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="stars" value="5" id="star5" {% if "5" in selected_stars %}checked{% endif %}><label class="form-check-label text-warning" for="star5">★★★★★</label></div>
             <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="stars" value="4" id="star4" {% if "4" in selected_stars %}checked{% endif %}><label class="form-check-label text-warning" for="star4">★★★★</label></div>
             <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="stars" value="3" id="star3" {% if "3" in selected_stars %}checked{% endif %}><label class="form-check-label text-warning" for="star3">★★★</label></div>
-            <div class="form-check"><input class="form-check-input" type="checkbox" name="stars" value="2" id="star2" {% if "2" in selected_stars %}checked{% endif %}><label class="form-check-label text-warning" for="star2">★★</label></div>
+            <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="stars" value="2" id="star2" {% if "2" in selected_stars %}checked{% endif %}><label class="form-check-label text-warning" for="star2">★★</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="stars" value="1" id="star1" {% if "1" in selected_stars %}checked{% endif %}><label class="form-check-label text-warning" for="star1">★</label></div>
           </div>
 
           <div class="mb-3 pb-3 border-bottom">
@@ -168,7 +169,7 @@
                   <h5 class="fw-bold text-primary mb-1">
                     Bombom Hotel – Room {{ room.number }} ({{ room.room_type.name }})
                     <span class="text-warning small ms-1">
-                      {% if room.room_type.star_rating == 5 %}★★★★★{% elif room.room_type.star_rating == 4 %}★★★★{% elif room.room_type.star_rating == 3 %}★★★{% elif room.room_type.star_rating == 2 %}★★{% else %}★{% endif %}
+                      {% if room.display_stars == 5 %}★★★★★{% elif room.display_stars == 4 %}★★★★{% elif room.display_stars == 3 %}★★★{% elif room.display_stars == 2 %}★★{% else %}★{% endif %}
                     </span>
                   </h5>
                   <div class="small text-muted mb-2">📍 Kuala Lumpur · Up to {{ room.room_type.capacity }} guests</div>

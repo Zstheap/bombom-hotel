@@ -158,6 +158,13 @@ class Room(models.Model):
             return None
         return round(sum(r.rating for r in qs) / qs.count(), 1)
 
+    @property
+    def display_stars(self):
+        avg = self.average_rating
+        if avg is not None:
+            return max(1, min(5, int(avg + 0.5)))
+        return self.room_type.star_rating
+
     def __str__(self):
         return f"{self.number} - {self.room_type.name}"
 

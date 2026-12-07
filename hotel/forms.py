@@ -78,16 +78,31 @@ class BookingForm(forms.Form):
     check_out = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     guests = forms.IntegerField(min_value=1, initial=1, label="Number of guests")
     promo_code = forms.CharField(required=False, max_length=20, help_text="Optional (e.g. SAVE10)")
-    redeem_points = forms.BooleanField(
+    redeem_points = forms.TypedChoiceField(
         required=False,
-        label="Redeem my Loyalty Points (10 pts = RM 1.00)",
+        coerce=int,
+        empty_value=0,
+        choices=[(0, "Do not redeem points")],
+        label="Redeem Loyalty Points (10 pts = RM 1.00)",
+        widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
     )
 
-    def __init__(self, *args, room=None, **kwargs):
+    def __init__(self, *args, room=None, loyalty_points=0, **kwargs):
         super().__init__(*args, **kwargs)
         self.room = room
         if room:
             self.fields["guests"].widget.attrs["max"] = room.room_type.capacity
+        if loyalty_points >= 100:
+            choices = [(0, "Do not redeem points")]
+            for tier in (100, 200, 300):
+                if loyalty_points >= tier:
+                    choices.append((tier, f"Redeem {tier} pts (-RM {tier // 10}.00)"))
+            self.fields["redeem_points"].choices = choices
+            self.fields["redeem_points"].help_text = "Max 300 pts (RM 30.00) per booking."
+        else:
+            self.fields["redeem_points"].choices = [(0, "Unavailable (minimum 100 pts required)")]
+            self.fields["redeem_points"].disabled = True
+            self.fields["redeem_points"].help_text = "You need at least 100 pts to redeem a discount." 
 
     def clean(self):
         data = super().clean()
