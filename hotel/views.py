@@ -171,7 +171,7 @@ def send_verification(request):
             cache.delete(key)
             messages.error(request, "The email could not be sent. Please try again later.")
         else:
-            if settings.EMAIL_BACKEND.endswith("console.EmailBackend"):
+            if not getattr(settings, "BREVO_API_KEY", "") and settings.EMAIL_BACKEND.endswith("console.EmailBackend"):
                 messages.info(request, "Development mode: the verification link was printed in the server terminal.")
             else:
                 messages.success(request, f"Verification email sent to {request.user.email}.")

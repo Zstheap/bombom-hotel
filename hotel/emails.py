@@ -1,4 +1,7 @@
+import json
 import logging
+import urllib.error
+import urllib.request
 
 from django.conf import settings
 from django.core import signing
@@ -9,16 +12,52 @@ SALT = "hotel.verify-email"
 logger = logging.getLogger(__name__)
 
 
+def _deliver_email(recipient, subject, body):
+    brevo_key = getattr(settings, "BREVO_API_KEY", "")
+    if brevo_key:
+        payload = json.dumps({
+            "sender": {"name": getattr(settings, "HOTEL_NAME", "BOMBOM HOTEL"), "email": settings.DEFAULT_FROM_EMAIL},
+            "to": [{"email": recipient}],
+            "subject": subject,
+            "textContent": body,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email",
+            data=payload,
+            headers={
+                "api-key": brevo_key,
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if 200 <= resp.status < 300:
+                    return True
+                raise OSError(f"Brevo API returned status {resp.status}")
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")
+            raise OSError(f"Brevo HTTP {exc.code}: {detail}") from exc
+
+    sent = send_mail(
+        subject=subject,
+        message=body,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[recipient],
+    )
+    return sent == 1
+
+
 def send_verification_email(request, user):
     token = signing.dumps({"uid": user.pk, "email": user.email.lower()}, salt=SALT)
     link = request.build_absolute_uri(reverse("verify_email", args=[token]))
-    send_mail(
+    _deliver_email(
+        user.email,
         f"Verify your email for {settings.HOTEL_NAME}",
         f"Hi {user.first_name or user.username},\n\n"
         f"Open this link to verify your email address (valid for 24 hours):\n{link}\n\n"
         "If you did not ask for this, you can ignore this email.",
-        settings.DEFAULT_FROM_EMAIL,
-        [user.email],
     )
 
 
@@ -34,16 +73,10 @@ def _send(recipient, subject, body):
     if not recipient:
         return False
     try:
-        sent = send_mail(
-            subject=f"[BOMBOM HOTEL] {subject}",
-            message=body,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[recipient],
-        )
-    except Exception:  # SMTP errors, timeouts, bad addresses
+        return _deliver_email(recipient, f"[BOMBOM HOTEL] {subject}", body)
+    except Exception:  # SMTP/HTTP errors, timeouts, bad addresses
         logger.exception("Could not send %r to %s", subject, recipient)
         return False
-    return sent == 1
 
 
 def send_booking_confirmation(booking):
