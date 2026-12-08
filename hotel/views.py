@@ -591,10 +591,9 @@ def cancel_booking(request, booking_id):
         booking = get_object_or_404(Booking, pk=booking_id, member=request.user)
     if request.method == "POST":
         try:
-            # Customers may only cancel before payment; refunds are handled by staff.
-            services.cancel_booking(booking.pk, only_from=("PENDING",))
-        except services.BookingError:
-            messages.warning(request, "Only pending bookings can be cancelled online.")
+            services.cancel_booking(booking.pk, only_from=("PENDING", "PAID"))
+        except services.BookingError as exc:
+            messages.warning(request, str(exc))
         else:
             messages.success(request, f"Booking #{booking.pk} has been cancelled.")
     return redirect("booking_detail", booking_id=booking.pk)
