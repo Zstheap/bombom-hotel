@@ -1587,14 +1587,23 @@ def edit_booking_admin(request, booking_id):
         elif Booking.objects.overlapping(ci, co).filter(room=new_room).exclude(pk=booking.pk).exists():
             messages.error(request, f"Room {new_room.number} is already booked for {ci} to {co}.")
         else:
-            old_summary = f"Room {booking.room.number} ({booking.check_in} -> {booking.check_out}, {booking.guests}g)"
+            price_mode = request.POST.get("price_mode", "adjust")
+            old_total = booking.total
+            old_summary = f"Room {booking.room.number} ({booking.check_in} -> {booking.check_out}, {booking.guests}g, RM {old_total})"
             booking.room = new_room
             booking.check_in = ci
             booking.check_out = co
             booking.guests = guests
-            booking.nightly_rate = new_room.effective_price
+            if price_mode != "complimentary":
+                booking.nightly_rate = new_room.effective_price
             booking.save()
-            new_summary = f"Room {new_room.number} ({ci} -> {co}, {guests}g)"
+            new_total = booking.total
+            diff = new_total - old_total
+            if price_mode != "complimentary" and hasattr(booking, "payment"):
+                booking.payment.amount = new_total
+                booking.payment.save(update_fields=["amount"])
+            note = "Complimentary upgrade (original rate kept)" if price_mode == "complimentary" else f"Diff: {'+' if diff >= 0 else ''}RM {diff}"
+            new_summary = f"Room {new_room.number} ({ci} -> {co}, {guests}g, RM {new_total} · {note})"
             log_staff_action(request.user, "Modified Booking / Changed Room", f"Booking #{booking.pk}", f"{old_summary} => {new_summary}")
             messages.success(request, f"Booking #{booking.pk} updated ({new_summary}).")
             return redirect("admin_reservations")
