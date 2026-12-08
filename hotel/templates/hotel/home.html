@@ -186,6 +186,37 @@
   </div>
 </section>
 
+<!-- Animated Promotional Banner -->
+<section class="bombom-promo-banner shadow-sm p-3 p-md-4 mb-4">
+  <div class="row align-items-center g-3">
+    <div class="col-lg-3 d-flex align-items-center gap-2">
+      <span class="badge bombom-promo-badge fw-bold px-3 py-2 rounded-pill">🔥 LIMITED OFFER</span>
+      <span class="fw-bold small text-uppercase opacity-75">BOMBOM Perks</span>
+    </div>
+    <div class="col-lg-6">
+      <div class="bombom-marquee-viewport">
+        <div class="bombom-marquee-track small fw-semibold">
+          <span>✨ 10% OFF all rooms with code <strong>SAVE10</strong></span>
+          <span>💎 Earn 1 Loyalty Point per RM 1 spent (up to RM 30 off)</span>
+          <span>📱 Instant Digital QR Check-in Pass</span>
+          <span>🏨 Free Cancellation 3+ days before check-in</span>
+          <span>✨ 10% OFF all rooms with code <strong>SAVE10</strong></span>
+          <span>💎 Earn 1 Loyalty Point per RM 1 spent (up to RM 30 off)</span>
+          <span>📱 Instant Digital QR Check-in Pass</span>
+          <span>🏨 Free Cancellation 3+ days before check-in</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-3 text-lg-end">
+      {% if not user.is_staff %}
+        <a href="{% url 'rooms' %}" class="btn btn-warning btn-sm fw-bold px-3 rounded-pill">Explore &amp; Book →</a>
+      {% else %}
+        <a href="{% url 'manage_promos' %}" class="btn btn-warning btn-sm fw-bold px-3 rounded-pill">Manage Promos →</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
 <!-- Featured Rooms -->
 <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
   <div>
