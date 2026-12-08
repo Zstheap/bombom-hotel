@@ -32,9 +32,13 @@
         <div class="d-flex flex-column gap-1 ps-2 pt-1 border-start border-secondary border-opacity-25 ms-2">
           {% if staff_caps.bookings %}<a class="side-link {% if request.resolver_match.url_name == 'admin_reservations' %}active{% endif %}" href="{% url 'admin_reservations' %}">📋 Reservations</a>{% endif %}
           {% if staff_caps.bookings %}<a class="side-link {% if request.resolver_match.url_name == 'room_calendar' %}active{% endif %}" href="{% url 'room_calendar' %}">📅 Room Calendar</a>{% endif %}
+          {% if staff_caps.payments %}<a class="side-link {% if 'payment' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'manage_payments' %}">💳 Payments</a>{% endif %}
+          {% if staff_caps.members %}<a class="side-link {% if 'member' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'manage_members' %}">🎖 Members</a>{% endif %}
           {% if staff_caps.dashboard and staff_caps.housekeeping %}<a class="side-link {% if request.resolver_match.url_name == 'manage_housekeeping' %}active{% endif %}" href="{% url 'manage_housekeeping' %}">🧹 Housekeeping</a>{% endif %}
-          {% if staff_caps.rooms_view %}<a class="side-link {% if 'room' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'manage_rooms' %}">🛏 Rooms &amp; Gallery</a>{% endif %}
+          {% if staff_caps.rooms_view %}<a class="side-link {% if 'room' in request.resolver_match.url_name and request.resolver_match.url_name != 'room_calendar' %}active{% endif %}" href="{% url 'manage_rooms' %}">🛏 Rooms &amp; Gallery</a>{% endif %}
+          {% if staff_caps.guests %}<a class="side-link {% if 'guest' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'manage_guests' %}">👤 Guests</a>{% endif %}
           <a class="side-link {% if 'staff' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'manage_staff' %}">👥 Staffs</a>
+          {% if staff_caps.audit %}<a class="side-link {% if 'audit' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'manage_audit' %}">🛡 Audit Trail</a>{% endif %}
           {% if staff_caps.promos %}<a class="side-link {% if request.resolver_match.url_name == 'manage_promos' %}active{% endif %}" href="{% url 'manage_promos' %}">🏷 Promo Codes</a>{% endif %}
           {% if staff_caps.reports %}<a class="side-link" href="{% url 'admin_report' %}">⬇ CSV Report</a>{% endif %}
           {% if staff_caps.reminders %}<form method="post" action="{% url 'admin_send_reminders' %}" class="mt-1">{% csrf_token %}

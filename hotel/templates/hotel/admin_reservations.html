@@ -84,7 +84,14 @@
               </select>
             </form>
           </td>
-          <td><a class="btn btn-sm btn-outline-primary" href="{% url 'booking_detail' b.id %}?from=reservations">View</a></td>
+          <td>
+            <div class="d-flex gap-1">
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'booking_detail' b.id %}?from=reservations">View</a>
+              {% if b.status == 'PENDING' or b.status == 'PAID' or b.status == 'CHECKED_IN' %}
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'edit_booking_admin' b.id %}">Edit</a>
+              {% endif %}
+            </div>
+          </td>
         </tr>
         {% empty %}
         <tr><td colspan="10" class="text-center text-muted py-4">No matching reservations found.</td></tr>

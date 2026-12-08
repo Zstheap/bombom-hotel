@@ -11,6 +11,37 @@
     {% endif %}
   </div>
 </div>
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold">Search Room (Number / Type / Keyword)</label>
+        <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="e.g. S001, Deluxe">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Room Type</label>
+        <select class="form-select form-select-sm" name="type">
+          <option value="">All Types</option>
+          {% for rt in room_types %}
+            <option value="{{ rt.id }}" {% if type_id == rt.id|stringformat:"s" %}selected{% endif %}>{{ rt.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Status</label>
+        <select class="form-select form-select-sm" name="status">
+          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active Only</option>
+          <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Decommissioned</option>
+          <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Rooms</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button class="btn btn-sm btn-booking flex-grow-1">Search</button>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'manage_rooms' %}">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
 <div class="card border-0 shadow-sm">
   <div class="table-responsive">
     <table class="table align-middle mb-0">
@@ -27,10 +58,17 @@
             {% if staff_caps.rooms_edit %}
             <div class="d-flex flex-wrap gap-2">
               <a class="btn btn-sm btn-outline-primary" href="{% url 'edit_room' r.id %}">Edit / Photo</a>
-              <form method="post" action="{% url 'delete_room' r.id %}" onsubmit="return confirm('Delete Room {{ r.number }}?');">
+              {% if r.is_active %}
+              <form method="post" action="{% url 'delete_room' r.id %}" onsubmit="return confirm('Decommission Room {{ r.number }}?');">
                 {% csrf_token %}
-                <button class="btn btn-sm btn-outline-danger">Delete</button>
+                <button class="btn btn-sm btn-outline-danger">Decommission</button>
               </form>
+              {% else %}
+              <form method="post" action="{% url 'restore_room' r.id %}">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-success">Restore</button>
+              </form>
+              {% endif %}
             </div>
             {% else %}<span class="text-muted small">View only</span>{% endif %}
           </td>

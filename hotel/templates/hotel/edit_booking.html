@@ -1,0 +1,47 @@
+{% extends "hotel/admin_base.html" %}
+{% block title %}Modify Booking #{{ booking.id }} | BOMBOM HOTEL{% endblock %}
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3 class="fw-bold mb-0">Modify Booking #{{ booking.id }} / Change Room</h3>
+    <p class="small text-muted mb-0">Guest: {{ booking.member.first_name|default:booking.member.username }} (@{{ booking.member.username }}) · Current Status: {{ booking.get_status_display }}</p>
+  </div>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'admin_reservations' %}">← Back to Reservations</a>
+</div>
+
+<div class="card border-0 shadow-sm" style="max-width: 680px;">
+  <div class="card-body p-4">
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">Room</label>
+        <select name="room_id" class="form-select" required>
+          {% for r in rooms %}
+            <option value="{{ r.id }}" {% if r.id == booking.room_id %}selected{% endif %}>
+              Room {{ r.number }} – {{ r.room_type.name }} (RM {{ r.effective_price }}/night · Max {{ r.room_type.capacity }} guests)
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold small">Check-in Date</label>
+          <input type="date" name="check_in" class="form-control" value="{{ booking.check_in|date:'Y-m-d' }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold small">Check-out Date</label>
+          <input type="date" name="check_out" class="form-control" value="{{ booking.check_out|date:'Y-m-d' }}" required>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold small">Number of Guests</label>
+        <input type="number" name="guests" class="form-control" min="1" max="10" value="{{ booking.guests }}" required>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-booking fw-semibold px-4">Save Changes</button>
+        <a href="{% url 'admin_reservations' %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

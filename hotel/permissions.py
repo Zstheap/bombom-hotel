@@ -8,14 +8,14 @@ from functools import wraps
 from django.contrib import messages
 from django.shortcuts import redirect
 
-_DESK = {"dashboard", "bookings", "reminders", "rooms_view", "reviews", "staff_view"}
+_DESK = {"dashboard", "bookings", "reminders", "rooms_view", "reviews", "staff_view", "payments", "members", "guests"}
 
 ROLE_CAPS = {
     "ADMIN": {"*"},
     "FRONT_DESK": set(_DESK),
     "RECEPTION": set(_DESK),
     "HOUSEKEEPING": {"rooms_view", "housekeeping", "staff_view"},
-    "ACCOUNTING": {"dashboard", "reports", "staff_view"},
+    "ACCOUNTING": {"dashboard", "reports", "payments", "audit", "staff_view"},
     "MARKETING": {"dashboard", "rooms_view", "rooms_edit", "promos", "reviews", "staff_view"},
 }
 

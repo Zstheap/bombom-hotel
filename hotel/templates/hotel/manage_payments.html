@@ -1,0 +1,134 @@
+{% extends "hotel/admin_base.html" %}
+{% block title %}Payment Management | BOMBOM HOTEL{% endblock %}
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h3 class="fw-bold mb-0">Payment Management</h3>
+    <p class="small text-muted mb-0">Record new payments, search payment receipts, update payment status, or cancel payments</p>
+  </div>
+  <button class="btn btn-booking btn-sm fw-semibold" type="button" data-bs-toggle="modal" data-bs-target="#recordPaymentModal">+ Record New Payment</button>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Search (Receipt No / Booking ID / Guest / Room)</label>
+        <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="e.g. RCP-2026, alice, S001">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Status</label>
+        <select class="form-select form-select-sm" name="status">
+          <option value="">All Status</option>
+          {% for code, label in status_choices %}
+            <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn btn-sm btn-booking flex-grow-1">Search</button>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'manage_payments' %}">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Receipt</th>
+          <th>Booking</th>
+          <th>Guest</th>
+          <th>Method</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Update Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td class="fw-bold small">{{ p.receipt_number }}<div class="text-muted fw-normal">{{ p.paid_at|date:"Y-m-d H:i" }}</div></td>
+          <td><a class="text-decoration-none fw-semibold" href="{% url 'booking_detail' p.booking_id %}?from=reservations">#{{ p.booking_id }}</a> (Room {{ p.booking.room.number }})</td>
+          <td class="small">@{{ p.booking.member.username }}</td>
+          <td class="small">{{ p.get_payment_method_display }}</td>
+          <td class="fw-semibold">RM {{ p.amount }}</td>
+          <td>
+            <span class="badge {% if p.status == 'COMPLETED' %}bg-success{% elif p.status == 'PENDING' %}bg-warning text-dark{% elif p.status == 'REFUNDED' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+              {{ p.get_status_display }}
+            </span>
+          </td>
+          <td>
+            <form method="post" action="{% url 'update_payment_status' p.id %}">
+              {% csrf_token %}
+              <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                {% for code, label in status_choices %}
+                  <option value="{{ code }}" {% if p.status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </form>
+          </td>
+          <td>
+            {% if p.status != 'CANCELLED' %}
+            <form method="post" action="{% url 'cancel_payment' p.id %}" onsubmit="return confirm('Cancel payment {{ p.receipt_number }}?');">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger">Cancel</button>
+            </form>
+            {% else %}
+              <span class="text-muted small">Cancelled</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No payment records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="recordPaymentModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header nav-hotel text-white">
+        <h5 class="modal-title fw-bold">Process / Record New Payment</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="{% url 'record_payment' %}">
+        {% csrf_token %}
+        <div class="modal-body">
+          {% if pending_bookings %}
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Select Unpaid Booking</label>
+              <select name="booking_id" class="form-select form-select-sm" required>
+                {% for b in pending_bookings %}
+                  <option value="{{ b.id }}">#{{ b.id }} – @{{ b.member.username }} · Room {{ b.room.number }} (RM {{ b.total }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Payment Method</label>
+              <select name="payment_method" class="form-select form-select-sm">
+                {% for code, label in method_choices %}
+                  <option value="{{ code }}" {% if code == 'COUNTER' %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          {% else %}
+            <p class="text-muted small mb-0">There are currently no pending unpaid bookings.</p>
+          {% endif %}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          {% if pending_bookings %}
+            <button type="submit" class="btn btn-booking btn-sm fw-semibold">Record Payment</button>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

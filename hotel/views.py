@@ -784,7 +784,36 @@ def admin_dashboard(request):
 
 @staff_required("rooms_view")
 def manage_rooms(request):
-    return render(request, "hotel/manage_rooms.html", {"rooms": Room.objects.select_related("room_type").prefetch_related("gallery").all()})
+    q = request.GET.get("q", "").strip()
+    type_id = request.GET.get("type", "").strip()
+    status_filter = request.GET.get("status", "active").strip()
+    qs = Room.objects.select_related("room_type").prefetch_related("gallery").all()
+    if status_filter == "active":
+        qs = qs.filter(is_active=True)
+    elif status_filter == "inactive":
+        qs = qs.filter(is_active=False)
+    if q:
+        qs = qs.filter(Q(number__icontains=q) | Q(room_type__name__icontains=q) | Q(description__icontains=q))
+    if is_small_int(type_id):
+        qs = qs.filter(room_type_id=int(type_id))
+    return render(request, "hotel/manage_rooms.html", {
+        "rooms": qs,
+        "room_types": RoomType.objects.all(),
+        "q": q,
+        "type_id": type_id,
+        "status_filter": status_filter,
+    })
+
+
+@staff_required("rooms_edit")
+@require_POST
+def restore_room(request, room_id):
+    room = get_object_or_404(Room, pk=room_id)
+    room.is_active = True
+    room.save(update_fields=["is_active"])
+    log_staff_action(request.user, "Restored Room", f"Room {room.number}", "Room reactivated")
+    messages.success(request, f"Room {room.number} has been reactivated.")
+    return redirect("manage_rooms")
 
 
 @staff_required("rooms_edit")
@@ -1502,3 +1531,392 @@ def change_password(request):
     else:
         form = CustomPasswordChangeForm(request.user)
     return render(request, "hotel/change_password.html", {"form": form})
+
+# ==============================================================================
+# Booking Modification / Change Room (Lim Shi Zheng)
+# ==============================================================================
+@staff_required("bookings")
+def edit_booking_admin(request, booking_id):
+    booking = get_object_or_404(Booking.objects.select_related("room", "room__room_type", "member"), pk=booking_id)
+    active_rooms = Room.objects.filter(is_active=True).select_related("room_type").order_by("number")
+    if booking.status in ("CHECKED_OUT", "CANCELLED", "NO_SHOW"):
+        messages.warning(request, f"Booking #{booking.pk} ({booking.get_status_display()}) can no longer be modified.")
+        return redirect("admin_reservations")
+
+    if request.method == "POST":
+        room_id = request.POST.get("room_id", "")
+        ci_str = request.POST.get("check_in", "").strip()
+        co_str = request.POST.get("check_out", "").strip()
+        guests_str = request.POST.get("guests", "1").strip()
+        try:
+            new_room = get_object_or_404(Room.objects.select_related("room_type"), pk=int(room_id), is_active=True)
+            ci = date.fromisoformat(ci_str)
+            co = date.fromisoformat(co_str)
+            guests = int(guests_str)
+        except (TypeError, ValueError):
+            messages.error(request, "Invalid room, date, or guest count.")
+            return redirect("edit_booking_admin", booking_id=booking.pk)
+
+        if co <= ci:
+            messages.error(request, "Check-out date must be after check-in date.")
+        elif (co - ci).days > 30:
+            messages.error(request, "Stay cannot exceed 30 nights.")
+        elif guests < 1 or guests > new_room.room_type.capacity:
+            messages.error(request, f"Guests must be between 1 and {new_room.room_type.capacity} for Room {new_room.number}.")
+        elif BlockedDate.objects.filter(date__gte=ci, date__lt=co).exists():
+            messages.error(request, "Selected dates include a blocked hotel date.")
+        elif Booking.objects.overlapping(ci, co).filter(room=new_room).exclude(pk=booking.pk).exists():
+            messages.error(request, f"Room {new_room.number} is already booked for {ci} to {co}.")
+        else:
+            old_summary = f"Room {booking.room.number} ({booking.check_in} -> {booking.check_out}, {booking.guests}g)"
+            booking.room = new_room
+            booking.check_in = ci
+            booking.check_out = co
+            booking.guests = guests
+            booking.nightly_rate = new_room.effective_price
+            booking.save()
+            new_summary = f"Room {new_room.number} ({ci} -> {co}, {guests}g)"
+            log_staff_action(request.user, "Modified Booking / Changed Room", f"Booking #{booking.pk}", f"{old_summary} => {new_summary}")
+            messages.success(request, f"Booking #{booking.pk} updated ({new_summary}).")
+            return redirect("admin_reservations")
+
+    return render(request, "hotel/edit_booking.html", {
+        "booking": booking,
+        "rooms": active_rooms,
+    })
+
+
+# ==============================================================================
+# Guest Management Module (Chan Wei Hao - User & Role Management)
+# ==============================================================================
+@staff_required("guests")
+def manage_guests(request):
+    q = request.GET.get("q", "").strip()
+    qs = User.objects.filter(is_staff=False).select_related("loyalty").order_by("-date_joined")
+    if q:
+        qs = qs.filter(
+            Q(username__icontains=q) | Q(first_name__icontains=q) | Q(email__icontains=q) | Q(loyalty__phone__icontains=q)
+        )
+    return render(request, "hotel/manage_guests.html", {"guests": qs, "q": q})
+
+
+@staff_required("guests")
+@require_POST
+def add_guest(request):
+    username = request.POST.get("username", "").strip()
+    first_name = request.POST.get("first_name", "").strip()
+    email = request.POST.get("email", "").strip().lower()
+    password = request.POST.get("password", "")
+    phone = request.POST.get("phone", "").strip()
+
+    if not username or not email or len(password) < 8:
+        messages.error(request, "Username, email, and a password (at least 8 chars) are required.")
+    elif User.objects.filter(username__iexact=username).exists():
+        messages.error(request, "That username is already taken.")
+    elif User.objects.filter(email__iexact=email).exists():
+        messages.error(request, "That email address is already registered.")
+    else:
+        user = User.objects.create_user(username=username, email=email, password=password, first_name=first_name, is_staff=False)
+        LoyaltyAccount.objects.create(user=user, phone=phone[:30])
+        log_staff_action(request.user, "Added Guest Account", f"@{user.username}", user.email)
+        messages.success(request, f"Guest account @{user.username} created.")
+    return redirect("manage_guests")
+
+
+@staff_required("guests")
+def edit_guest(request, user_id):
+    guest = get_object_or_404(User, pk=user_id, is_staff=False)
+    loyalty, _ = LoyaltyAccount.objects.get_or_create(user=guest)
+    if request.method == "POST":
+        first_name = request.POST.get("first_name", "").strip()
+        email = request.POST.get("email", "").strip().lower()
+        phone = request.POST.get("phone", "").strip()
+        nationality = request.POST.get("nationality", "").strip()
+        address = request.POST.get("address", "").strip()
+        is_active = request.POST.get("is_active") == "on"
+
+        if email and User.objects.filter(email__iexact=email).exclude(pk=guest.pk).exists():
+            messages.error(request, "This email is already used by another account.")
+        else:
+            guest.first_name = first_name[:150]
+            if email:
+                guest.email = email
+            guest.is_active = is_active
+            guest.save()
+            loyalty.phone = phone[:30]
+            loyalty.nationality = nationality[:80]
+            loyalty.address = address[:255]
+            loyalty.save()
+            log_staff_action(request.user, "Modified Guest Profile", f"@{guest.username}", f"Active={is_active}")
+            messages.success(request, f"Guest @{guest.username} updated.")
+            return redirect("manage_guests")
+    bookings = Booking.objects.filter(member=guest).select_related("room").order_by("-created_at")[:10]
+    return render(request, "hotel/guest_edit.html", {"guest": guest, "loyalty": loyalty, "bookings": bookings})
+
+
+@staff_required("guests")
+@require_POST
+def delete_guest(request, user_id):
+    guest = get_object_or_404(User, pk=user_id, is_staff=False)
+    uname = guest.username
+    if Booking.objects.filter(member=guest).exists():
+        guest.is_active = False
+        guest.save(update_fields=["is_active"])
+        log_staff_action(request.user, "Deactivated Guest Account", f"@{uname}", "Has booking history; deactivated")
+        messages.info(request, f"Guest @{uname} has booking history, so the account was deactivated.")
+    else:
+        guest.delete()
+        log_staff_action(request.user, "Deleted Guest Account", f"@{uname}", "Removed permanently")
+        messages.success(request, f"Guest @{uname} deleted.")
+    return redirect("manage_guests")
+
+
+# ==============================================================================
+# Payment Management Module (Liew Jian Yong)
+# ==============================================================================
+@staff_required("payments")
+def manage_payments(request):
+    q = request.GET.get("q", "").strip()
+    status_filter = request.GET.get("status", "").strip()
+    qs = Payment.objects.select_related("booking", "booking__member", "booking__room").order_by("-paid_at")
+    if status_filter:
+        qs = qs.filter(status=status_filter)
+    if q:
+        q_filter = Q(receipt_number__icontains=q) | Q(booking__member__username__icontains=q) | Q(booking__room__number__icontains=q)
+        if q.isdigit():
+            q_filter |= Q(booking_id=int(q))
+        qs = qs.filter(q_filter)
+    pending_bookings = Booking.objects.filter(status="PENDING").select_related("member", "room").order_by("-created_at")[:30]
+    return render(request, "hotel/manage_payments.html", {
+        "payments": qs,
+        "pending_bookings": pending_bookings,
+        "status_choices": Payment.STATUS_CHOICES,
+        "method_choices": Payment.METHOD_CHOICES,
+        "q": q,
+        "status_filter": status_filter,
+    })
+
+
+@staff_required("payments")
+@require_POST
+def record_payment(request):
+    booking_id = request.POST.get("booking_id", "")
+    method = request.POST.get("payment_method", "COUNTER")
+    if method not in dict(Payment.METHOD_CHOICES):
+        method = "COUNTER"
+    try:
+        booking = get_object_or_404(Booking, pk=int(booking_id))
+    except (TypeError, ValueError):
+        messages.error(request, "Please select a valid booking.")
+        return redirect("manage_payments")
+
+    if hasattr(booking, "payment"):
+        messages.warning(request, f"Booking #{booking.pk} already has a payment record ({booking.payment.receipt_number}).")
+        return redirect("manage_payments")
+
+    receipt = f"RCP-{timezone.localdate().strftime('%Y%m%d')}-{booking.pk:04d}"
+    Payment.objects.create(
+        booking=booking,
+        receipt_number=receipt,
+        amount=booking.total,
+        payment_method=method,
+        status="COMPLETED",
+    )
+    if booking.status == "PENDING":
+        booking.status = "PAID"
+        booking.save(update_fields=["status"])
+    log_staff_action(request.user, "Recorded Payment", receipt, f"Booking #{booking.pk} · RM {booking.total} ({method})")
+    messages.success(request, f"Payment {receipt} recorded for Booking #{booking.pk}.")
+    return redirect("manage_payments")
+
+
+@staff_required("payments")
+@require_POST
+def update_payment_status(request, payment_id):
+    payment = get_object_or_404(Payment.objects.select_related("booking"), pk=payment_id)
+    new_status = request.POST.get("status", payment.status)
+    if new_status in dict(Payment.STATUS_CHOICES):
+        old_label = payment.get_status_display()
+        payment.status = new_status
+        if new_status == "REFUNDED" and payment.refund_amount == 0:
+            payment.refund_amount = payment.amount
+        payment.save()
+        log_staff_action(request.user, "Updated Payment Status", payment.receipt_number, f"{old_label} -> {payment.get_status_display()}")
+        messages.success(request, f"Payment {payment.receipt_number} updated to {payment.get_status_display()}.")
+    return redirect("manage_payments")
+
+
+@staff_required("payments")
+@require_POST
+def cancel_payment(request, payment_id):
+    payment = get_object_or_404(Payment.objects.select_related("booking"), pk=payment_id)
+    payment.status = "CANCELLED"
+    payment.save(update_fields=["status"])
+    if payment.booking.status == "PAID":
+        try:
+            services.cancel_booking(payment.booking_id, only_from=("PAID", "PENDING"))
+        except services.BookingError:
+            pass
+    log_staff_action(request.user, "Cancelled Payment", payment.receipt_number, f"Booking #{payment.booking_id}")
+    messages.info(request, f"Payment {payment.receipt_number} cancelled.")
+    return redirect("manage_payments")
+
+
+# ==============================================================================
+# Membership Management Module (Liew Jian Yong)
+# ==============================================================================
+@staff_required("members")
+def manage_members(request):
+    q = request.GET.get("q", "").strip()
+    status_filter = request.GET.get("status", "").strip()
+    # Ensure all non-staff users have a LoyaltyAccount
+    for u in User.objects.filter(is_staff=False, loyalty__isnull=True):
+        LoyaltyAccount.objects.get_or_create(user=u)
+    qs = LoyaltyAccount.objects.filter(user__is_staff=False).select_related("user").order_by("-lifetime_points", "user__username")
+    if status_filter:
+        qs = qs.filter(member_status=status_filter)
+    if q:
+        qs = qs.filter(Q(user__username__icontains=q) | Q(user__first_name__icontains=q) | Q(user__email__icontains=q))
+    return render(request, "hotel/manage_members.html", {
+        "members": qs,
+        "status_choices": LoyaltyAccount.STATUS_CHOICES,
+        "q": q,
+        "status_filter": status_filter,
+    })
+
+
+@staff_required("members")
+@require_POST
+def add_member_status(request):
+    username = request.POST.get("username", "").strip()
+    status = request.POST.get("member_status", "ACTIVE")
+    try:
+        bonus_pts = max(0, int(request.POST.get("bonus_points", "0") or 0))
+    except ValueError:
+        bonus_pts = 0
+    user = User.objects.filter(username__iexact=username, is_staff=False).first()
+    if not user:
+        messages.error(request, f"Guest user '{username}' not found.")
+        return redirect("manage_members")
+    loyalty, _ = LoyaltyAccount.objects.get_or_create(user=user)
+    if status in dict(LoyaltyAccount.STATUS_CHOICES):
+        loyalty.member_status = status
+    if bonus_pts > 0:
+        loyalty.points += bonus_pts
+        loyalty.lifetime_points += bonus_pts
+        LoyaltyTransaction.objects.create(
+            user=user, tx_type="EARN", points=bonus_pts,
+            description=f"Admin granted {bonus_pts} pts ({status})",
+        )
+    loyalty.save()
+    log_staff_action(request.user, "Assigned Member Status", f"@{user.username}", f"Status={loyalty.get_member_status_display()}, +{bonus_pts} pts")
+    messages.success(request, f"Membership updated for @{user.username}.")
+    return redirect("manage_members")
+
+
+@staff_required("members")
+@require_POST
+def update_member_status(request, user_id):
+    guest = get_object_or_404(User, pk=user_id, is_staff=False)
+    loyalty, _ = LoyaltyAccount.objects.get_or_create(user=guest)
+    new_status = request.POST.get("member_status", loyalty.member_status)
+    if new_status in dict(LoyaltyAccount.STATUS_CHOICES):
+        loyalty.member_status = new_status
+        loyalty.save(update_fields=["member_status"])
+        log_staff_action(request.user, "Modified Member Status", f"@{guest.username}", f"Status -> {loyalty.get_member_status_display()}")
+        messages.success(request, f"@{guest.username} membership status set to {loyalty.get_member_status_display()}.")
+    return redirect("manage_members")
+
+
+@staff_required("members")
+@require_POST
+def delete_member(request, user_id):
+    guest = get_object_or_404(User, pk=user_id, is_staff=False)
+    uname = guest.username
+    if Booking.objects.filter(member=guest).exists():
+        guest.is_active = False
+        guest.save(update_fields=["is_active"])
+        loyalty = getattr(guest, "loyalty", None)
+        if loyalty:
+            loyalty.member_status = "SUSPENDED"
+            loyalty.save(update_fields=["member_status"])
+        log_staff_action(request.user, "Suspended / Deactivated Member", f"@{uname}", "Retained booking history")
+        messages.info(request, f"Member @{uname} suspended & deactivated (has booking records).")
+    else:
+        guest.delete()
+        log_staff_action(request.user, "Deleted Member", f"@{uname}", "Removed permanently")
+        messages.success(request, f"Member @{uname} removed.")
+    return redirect("manage_members")
+
+
+# ==============================================================================
+# Audit Management Module (Chan Wei Hao)
+# ==============================================================================
+@staff_required("audit")
+def manage_audit(request):
+    q = request.GET.get("q", "").strip()
+    status_filter = request.GET.get("review_status", "").strip()
+    qs = StaffActivityLog.objects.select_related("actor").order_by("-created_at")
+    if status_filter:
+        qs = qs.filter(review_status=status_filter)
+    if q:
+        qs = qs.filter(
+            Q(action__icontains=q) | Q(target__icontains=q) | Q(details__icontains=q) | Q(actor__username__icontains=q)
+        )
+    return render(request, "hotel/manage_audit.html", {
+        "logs": qs[:100],
+        "review_choices": StaffActivityLog.REVIEW_STATUS_CHOICES,
+        "q": q,
+        "status_filter": status_filter,
+    })
+
+
+@staff_required("audit")
+@require_POST
+def create_audit_log(request):
+    action = request.POST.get("action", "").strip()
+    target = request.POST.get("target", "").strip()
+    details = request.POST.get("details", "").strip()
+    review_status = request.POST.get("review_status", "PENDING")
+    if not action:
+        messages.error(request, "Audit action title is required.")
+    else:
+        if review_status not in dict(StaffActivityLog.REVIEW_STATUS_CHOICES):
+            review_status = "PENDING"
+        StaffActivityLog.objects.create(
+            actor=request.user,
+            action=action[:80],
+            target=target[:120],
+            details=details,
+            review_status=review_status,
+        )
+        messages.success(request, "Audit log recorded.")
+    return redirect("manage_audit")
+
+
+@staff_required("audit")
+@require_POST
+def update_audit_status(request, log_id):
+    log_entry = get_object_or_404(StaffActivityLog, pk=log_id)
+    new_status = request.POST.get("review_status", log_entry.review_status)
+    note = request.POST.get("review_note", log_entry.review_note).strip()
+    if new_status in dict(StaffActivityLog.REVIEW_STATUS_CHOICES):
+        log_entry.review_status = new_status
+        log_entry.review_note = note[:255]
+        log_entry.save(update_fields=["review_status", "review_note"])
+        messages.success(request, f"Audit log #{log_entry.pk} marked as {log_entry.get_review_status_display()}.")
+    return redirect("manage_audit")
+
+
+@staff_required("audit")
+@require_POST
+def purge_audit_logs(request):
+    mode = request.POST.get("mode", "archive_old")
+    if mode == "purge_archived":
+        deleted, _ = StaffActivityLog.objects.filter(review_status="ARCHIVED").delete()
+        messages.success(request, f"Purged {deleted} archived audit log(s).")
+    else:
+        cutoff = timezone.now() - timedelta(days=30)
+        updated = StaffActivityLog.objects.filter(created_at__lt=cutoff).exclude(review_status="ARCHIVED").update(review_status="ARCHIVED")
+        messages.info(request, f"Archived {updated} log(s) older than 30 days.")
+    return redirect("manage_audit")

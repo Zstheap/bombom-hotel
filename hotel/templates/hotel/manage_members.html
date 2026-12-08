@@ -1,0 +1,119 @@
+{% extends "hotel/admin_base.html" %}
+{% block title %}Membership Management | BOMBOM HOTEL{% endblock %}
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h3 class="fw-bold mb-0">Membership Management</h3>
+    <p class="small text-muted mb-0">Assign member status &amp; points, search member list, modify status, or remove members</p>
+  </div>
+  <button class="btn btn-booking btn-sm fw-semibold" type="button" data-bs-toggle="modal" data-bs-target="#addMemberModal">+ Add / Assign Member Status</button>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Search Member (Username / Name / Email)</label>
+        <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="e.g. alice, @gmail.com">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Member Status</label>
+        <select class="form-select form-select-sm" name="status">
+          <option value="">All Status</option>
+          {% for code, label in status_choices %}
+            <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn btn-sm btn-booking flex-grow-1">Search</button>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'manage_members' %}">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Tier</th>
+          <th>Wallet Points</th>
+          <th>Bookings</th>
+          <th>Member Status</th>
+          <th>Modify Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in members %}
+        <tr>
+          <td>
+            <div class="fw-bold">{{ m.user.first_name|default:m.user.username }}</div>
+            <div class="small text-muted">@{{ m.user.username }} · {{ m.user.email|default:"No email" }}</div>
+          </td>
+          <td><span class="badge bg-primary-subtle text-primary">{{ m.level_name }}</span></td>
+          <td class="fw-semibold">{{ m.points }} pts</td>
+          <td class="small">{{ m.lifetime_bookings }}</td>
+          <td>
+            <span class="badge {% if m.member_status == 'VIP' %}bg-warning text-dark{% elif m.member_status == 'ACTIVE' %}bg-success{% else %}bg-secondary{% endif %}">
+              {{ m.get_member_status_display }}
+            </span>
+          </td>
+          <td>
+            <form method="post" action="{% url 'update_member_status' m.user_id %}">
+              {% csrf_token %}
+              <select name="member_status" class="form-select form-select-sm" onchange="this.form.submit()">
+                {% for code, label in status_choices %}
+                  <option value="{{ code }}" {% if m.member_status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </form>
+          </td>
+          <td>
+            <form method="post" action="{% url 'delete_member' m.user_id %}" onsubmit="return confirm('Delete or suspend member @{{ m.user.username }}?');">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No members found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="addMemberModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header nav-hotel text-white">
+        <h5 class="modal-title fw-bold">Add / Assign Member Status</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="{% url 'add_member_status' %}">
+        {% csrf_token %}
+        <div class="modal-body">
+          <div class="mb-2"><label class="form-label small fw-semibold">Guest Username</label><input name="username" class="form-control form-control-sm" placeholder="e.g. alice" required></div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Member Status</label>
+            <select name="member_status" class="form-select form-select-sm">
+              {% for code, label in status_choices %}
+                <option value="{{ code }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Grant Bonus Points (Optional)</label><input type="number" name="bonus_points" class="form-control form-control-sm" min="0" value="0"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-booking btn-sm fw-semibold">Save Status</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

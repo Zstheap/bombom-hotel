@@ -23,6 +23,12 @@ class LoyaltyAccount(models.Model):
     address = models.CharField(max_length=255, blank=True)
     # The address that was confirmed by link. Changing the email makes it unverified again.
     verified_email = models.EmailField(blank=True)
+    STATUS_CHOICES = [
+        ("ACTIVE", "Active"),
+        ("VIP", "VIP"),
+        ("SUSPENDED", "Suspended"),
+    ]
+    member_status = models.CharField(max_length=15, choices=STATUS_CHOICES, default="ACTIVE")
 
     @property
     def email_verified(self):
@@ -318,7 +324,9 @@ class Payment(models.Model):
     ]
     STATUS_CHOICES = [
         ("COMPLETED", "Completed"),
+        ("PENDING", "Pending"),
         ("REFUNDED", "Refunded"),
+        ("CANCELLED", "Cancelled"),
     ]
     booking = models.OneToOneField(Booking, on_delete=models.CASCADE, related_name="payment")
     receipt_number = models.CharField(max_length=30, unique=True)
@@ -406,10 +414,18 @@ class StaffProfile(models.Model):
 
 
 class StaffActivityLog(models.Model):
+    REVIEW_STATUS_CHOICES = [
+        ("PENDING", "Pending Review"),
+        ("REVIEWED", "Reviewed"),
+        ("FLAGGED", "Flagged"),
+        ("ARCHIVED", "Archived"),
+    ]
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="staff_logs")
     action = models.CharField(max_length=80)
     target = models.CharField(max_length=120, blank=True)
     details = models.TextField(blank=True)
+    review_status = models.CharField(max_length=15, choices=REVIEW_STATUS_CHOICES, default="PENDING")
+    review_note = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
