@@ -141,6 +141,17 @@ def profile(request):
     else:
         progress_pct = 100
 
+    today = timezone.localdate()
+    active_promos = PromoCode.objects.filter(active=True).filter(
+        Q(expiry_date__isnull=True) | Q(expiry_date__gte=today)
+    ).order_by("code")
+    used_promo_ids = set(
+        Booking.objects.filter(member=request.user, promo_code__isnull=False)
+        .exclude(status="CANCELLED")
+        .values_list("promo_code_id", flat=True)
+    )
+    member_coupons = [{"promo": p, "is_used": p.id in used_promo_ids} for p in active_promos]
+
     return render(request, "hotel/profile.html", {
         "loyalty": loyalty,
         "earned_total": earned_total,
@@ -150,6 +161,7 @@ def profile(request):
         "recent_earned_bookings": recent_earned_bookings,
         "booking_count": Booking.objects.filter(member=request.user).count(),
         "review_count": Review.objects.filter(member=request.user).count(),
+        "member_coupons": member_coupons,
     })
 
 

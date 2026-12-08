@@ -120,6 +120,56 @@
 </div>
 
 {% if not user.is_staff %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h4 class="fw-bold mb-0">My Coupons &amp; Promo Codes</h4>
+        <small class="text-muted">Apply any available promo code at room checkout (1 use per account)</small>
+      </div>
+      <a class="btn btn-sm btn-booking" href="{% url 'rooms' %}">Book &amp; Apply Coupon →</a>
+    </div>
+    {% if member_coupons %}
+      <div class="row g-3">
+        {% for c in member_coupons %}
+        <div class="col-md-6 col-lg-4">
+          <div class="p-3 border rounded-3 h-100 d-flex flex-column justify-content-between {% if c.is_used %}opacity-75{% endif %}">
+            <div>
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-warning text-dark fs-6 px-3 py-1">{{ c.promo.code }}</span>
+                {% if c.is_used %}
+                  <span class="badge bg-secondary">Used</span>
+                {% else %}
+                  <span class="badge bg-success-subtle text-success">Available</span>
+                {% endif %}
+              </div>
+              <div class="fw-bold">
+                {% if c.promo.discount_type == 'PERCENT' %}
+                  {{ c.promo.discount_value|floatformat:0 }}% OFF
+                {% else %}
+                  RM {{ c.promo.discount_value }} OFF
+                {% endif %}
+              </div>
+              <div class="small text-muted mt-1">
+                {% if c.promo.expiry_date %}Valid until {{ c.promo.expiry_date }}{% else %}No expiry date{% endif %}
+              </div>
+            </div>
+            {% if not c.is_used %}
+            <div class="mt-3 d-flex gap-2">
+              <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1" onclick="navigator.clipboard.writeText('{{ c.promo.code }}'); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy Code', 1500);">Copy Code</button>
+              <a class="btn btn-sm btn-booking" href="{% url 'rooms' %}">Use</a>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-muted small mb-0">No active promo codes available right now.</p>
+    {% endif %}
+  </div>
+</div>
+
 <div class="row g-4">
   <div class="col-lg-7">
     <div class="card border-0 shadow-sm h-100">
