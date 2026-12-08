@@ -22,6 +22,18 @@ class EmailOrUsernameAuthenticationForm(AuthenticationForm):
                 return matched.username
         return value
 
+    def clean(self):
+        username = self.cleaned_data.get("username")
+        password = self.cleaned_data.get("password")
+        if username and password:
+            matched = User.objects.filter(username__iexact=username).first()
+            if matched and not matched.is_active and matched.check_password(password):
+                raise forms.ValidationError(
+                    "This account has been deactivated or blocked. Please contact the administrator.",
+                    code="inactive",
+                )
+        return super().clean()
+
 
 class RegisterForm(UserCreationForm):
     email = forms.EmailField(required=True)
