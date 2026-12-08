@@ -4,27 +4,34 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
   <div>
     <h3 class="fw-bold mb-0">Guest Account Management</h3>
-    <p class="small text-muted mb-0">Add new guests, view/modify guest profiles, or remove guest accounts</p>
+    <p class="small text-muted mb-0">Add new guests, view/modify guest profiles, block/unblock login, or remove accounts</p>
   </div>
   <button class="btn btn-booking btn-sm fw-semibold" type="button" data-bs-toggle="modal" data-bs-target="#addGuestModal">+ Add New Guest</button>
 </div>
 
 <div class="card border-0 shadow-sm mb-3">
   <div class="card-body">
-    <form method="get" class="row g-2 align-items-end">
-      <div class="col-md-9">
+    <form method="get" id="guestFilterForm" class="row g-2 align-items-end">
+      <div class="col-md-7">
         <label class="form-label small fw-semibold">Search Guest (Username / Name / Email / Phone)</label>
-        <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="e.g. alice, @gmail.com, +60">
+        <input class="form-control form-control-sm" name="q" id="guestSearchInput" value="{{ q }}" placeholder="e.g. alice, @gmail.com, +60">
       </div>
-      <div class="col-md-3 d-flex gap-2">
-        <button class="btn btn-sm btn-booking flex-grow-1">Search</button>
-        <a class="btn btn-sm btn-outline-secondary" href="{% url 'manage_guests' %}">Reset</a>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Account Status</label>
+        <select class="form-select form-select-sm" name="status" id="guestStatusSelect">
+          <option value="">All Status</option>
+          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Blocked / Inactive</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <a class="btn btn-sm btn-outline-secondary w-100" href="{% url 'manage_guests' %}">Clear</a>
       </div>
     </form>
   </div>
 </div>
 
-<div class="card border-0 shadow-sm">
+<div class="card border-0 shadow-sm" id="guestsTableWrap">
   <div class="table-responsive">
     <table class="table align-middle mb-0">
       <thead>
@@ -48,11 +55,17 @@
           <td class="small">{{ g.loyalty.phone|default:"—" }}</td>
           <td class="small fw-semibold">{{ g.loyalty.points|default:0 }} pts</td>
           <td>
-            {% if g.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}
+            {% if g.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-danger">Blocked</span>{% endif %}
           </td>
           <td>
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-2">
               <a class="btn btn-sm btn-outline-primary" href="{% url 'edit_guest' g.id %}">View / Edit</a>
+              <form method="post" action="{% url 'toggle_guest_active' g.id %}">
+                {% csrf_token %}
+                <button class="btn btn-sm {% if g.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+                  {% if g.is_active %}Block{% else %}Unblock{% endif %}
+                </button>
+              </form>
               <form method="post" action="{% url 'delete_guest' g.id %}" onsubmit="return confirm('Remove or deactivate guest @{{ g.username }}?');">
                 {% csrf_token %}
                 <button class="btn btn-sm btn-outline-danger">Remove</button>
@@ -92,4 +105,26 @@
     </div>
   </div>
 </div>
+
+<script>
+(function() {
+  const form = document.getElementById("guestFilterForm");
+  const wrap = document.getElementById("guestsTableWrap");
+  const searchInput = document.getElementById("guestSearchInput");
+  const statusSelect = document.getElementById("guestStatusSelect");
+  let timer = null;
+  function applyLiveFilter() {
+    const url = "{% url 'manage_guests' %}?" + new URLSearchParams(new FormData(form)).toString();
+    fetch(url).then(r => r.text()).then(html => {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const next = doc.getElementById("guestsTableWrap");
+      if (next) wrap.innerHTML = next.innerHTML;
+      history.replaceState(null, "", url);
+    });
+  }
+  searchInput.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(applyLiveFilter, 200); });
+  statusSelect.addEventListener("change", applyLiveFilter);
+  form.addEventListener("submit", e => { e.preventDefault(); applyLiveFilter(); });
+})();
+</script>
 {% endblock %}

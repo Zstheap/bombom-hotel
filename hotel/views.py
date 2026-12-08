@@ -901,17 +901,36 @@ def admin_report(request):
 
 @staff_required("staff_view")
 def manage_staff(request):
-    staff_users = User.objects.filter(is_staff=True).select_related("staff_profile").order_by("id")
-    for su in staff_users:
+    for su in User.objects.filter(is_staff=True).select_related("staff_profile"):
         StaffProfile.objects.get_or_create(
             user=su,
             defaults={"role": "ADMIN" if su.is_superuser else "RECEPTION"},
         )
+    q = request.GET.get("q", "").strip()
+    role_filter = request.GET.get("role", "").strip()
+    status_filter = request.GET.get("status", "").strip()
     staff_users = User.objects.filter(is_staff=True).select_related("staff_profile").order_by("id")
-    logs = StaffActivityLog.objects.select_related("actor")[:25]
+    if q:
+        staff_users = staff_users.filter(
+            Q(username__icontains=q)
+            | Q(first_name__icontains=q)
+            | Q(email__icontains=q)
+            | Q(staff_profile__department__icontains=q)
+        )
+    if role_filter:
+        staff_users = staff_users.filter(staff_profile__role=role_filter)
+    if status_filter == "active":
+        staff_users = staff_users.filter(is_active=True)
+    elif status_filter == "inactive":
+        staff_users = staff_users.filter(is_active=False)
+    logs = StaffActivityLog.objects.select_related("actor").order_by("-created_at")[:5]
     return render(request, "hotel/manage_staff.html", {
         "staff_users": staff_users,
         "logs": logs,
+        "role_choices": StaffProfile.ROLE_CHOICES,
+        "q": q,
+        "role_filter": role_filter,
+        "status_filter": status_filter,
         "can_manage_staff": is_administrator(request.user),
     })
 
@@ -1592,12 +1611,29 @@ def edit_booking_admin(request, booking_id):
 @staff_required("guests")
 def manage_guests(request):
     q = request.GET.get("q", "").strip()
+    status_filter = request.GET.get("status", "").strip()
     qs = User.objects.filter(is_staff=False).select_related("loyalty").order_by("-date_joined")
+    if status_filter == "active":
+        qs = qs.filter(is_active=True)
+    elif status_filter == "inactive":
+        qs = qs.filter(is_active=False)
     if q:
         qs = qs.filter(
             Q(username__icontains=q) | Q(first_name__icontains=q) | Q(email__icontains=q) | Q(loyalty__phone__icontains=q)
         )
-    return render(request, "hotel/manage_guests.html", {"guests": qs, "q": q})
+    return render(request, "hotel/manage_guests.html", {"guests": qs, "q": q, "status_filter": status_filter})
+
+
+@staff_required("guests")
+@require_POST
+def toggle_guest_active(request, user_id):
+    guest = get_object_or_404(User, pk=user_id, is_staff=False)
+    guest.is_active = not guest.is_active
+    guest.save(update_fields=["is_active"])
+    state = "Unblocked (Activated)" if guest.is_active else "Blocked (Deactivated)"
+    log_staff_action(request.user, f"{state} Guest", f"@{guest.username}", f"is_active={guest.is_active}")
+    messages.success(request, f"Guest @{guest.username} has been {state.lower()}.")
+    return redirect("manage_guests")
 
 
 @staff_required("guests")
@@ -1772,7 +1808,7 @@ def manage_members(request):
     # Ensure all non-staff users have a LoyaltyAccount
     for u in User.objects.filter(is_staff=False, loyalty__isnull=True):
         LoyaltyAccount.objects.get_or_create(user=u)
-    qs = LoyaltyAccount.objects.filter(user__is_staff=False).select_related("user").order_by("-lifetime_points", "user__username")
+    qs = LoyaltyAccount.objects.filter(user__is_staff=False).select_related("user").order_by("-points", "user__username")
     if status_filter:
         qs = qs.filter(member_status=status_filter)
     if q:
@@ -1803,7 +1839,6 @@ def add_member_status(request):
         loyalty.member_status = status
     if bonus_pts > 0:
         loyalty.points += bonus_pts
-        loyalty.lifetime_points += bonus_pts
         LoyaltyTransaction.objects.create(
             user=user, tx_type="EARN", points=bonus_pts,
             description=f"Admin granted {bonus_pts} pts ({status})",

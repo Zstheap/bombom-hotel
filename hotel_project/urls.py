@@ -60,6 +60,7 @@ urlpatterns = [
     path("admin-panel/guests/", views.manage_guests, name="manage_guests"),
     path("admin-panel/guests/add/", views.add_guest, name="add_guest"),
     path("admin-panel/guests/<int:user_id>/edit/", views.edit_guest, name="edit_guest"),
+    path("admin-panel/guests/<int:user_id>/toggle/", views.toggle_guest_active, name="toggle_guest_active"),
     path("admin-panel/guests/<int:user_id>/delete/", views.delete_guest, name="delete_guest"),
     path("admin-panel/payments/", views.manage_payments, name="manage_payments"),
     path("admin-panel/payments/record/", views.record_payment, name="record_payment"),

@@ -1,10 +1,10 @@
 {% extends "hotel/admin_base.html" %}
 {% block title %}Staff Management | BOMBOM HOTEL{% endblock %}
 {% block admin_content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
   <div>
     <h2 class="fw-bold mb-0">Staff Management</h2>
-    <p class="text-muted small mb-0">Manage hotel staff accounts, roles, status &amp; activity log</p>
+    <p class="text-muted small mb-0">Manage hotel staff accounts, roles, and active status</p>
   </div>
   <div class="d-flex gap-2">
     <a class="btn btn-outline-secondary" href="{% url 'admin_dashboard' %}">Back to Dashboard</a>
@@ -14,7 +14,38 @@
   </div>
 </div>
 
-<div class="card border-0 shadow-sm mb-4">
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" id="staffFilterForm" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold">Search Staff (Username / Name / Email / Dept)</label>
+        <input class="form-control form-control-sm" name="q" id="staffSearchInput" value="{{ q }}" placeholder="e.g. admin, reception">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Role</label>
+        <select class="form-select form-select-sm" name="role" id="staffRoleSelect">
+          <option value="">All Roles</option>
+          {% for code, label in role_choices %}
+            <option value="{{ code }}" {% if role_filter == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Status</label>
+        <select class="form-select form-select-sm" name="status" id="staffStatusSelect">
+          <option value="">All Status</option>
+          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <a class="btn btn-sm btn-outline-secondary w-100" href="{% url 'manage_staff' %}">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4" id="staffTableWrap">
   <div class="card-body">
     <h5 class="fw-bold mb-3">Staff List</h5>
     <div class="table-responsive">
@@ -49,6 +80,8 @@
               {% endif %}
             </td>
           </tr>
+          {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No matching staff accounts found.</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -58,7 +91,12 @@
 
 <div class="card border-0 shadow-sm">
   <div class="card-body">
-    <h5 class="fw-bold mb-3">Staff Activity Log</h5>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="fw-bold mb-0">Recent Staff Activity (Latest 5)</h5>
+      {% if staff_caps.audit %}
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'manage_audit' %}">View Full Audit Trail →</a>
+      {% endif %}
+    </div>
     <div class="table-responsive">
       <table class="table table-sm align-middle mb-0">
         <thead><tr><th>Time</th><th>Staff</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
@@ -79,4 +117,28 @@
     </div>
   </div>
 </div>
+
+<script>
+(function() {
+  const form = document.getElementById("staffFilterForm");
+  const wrap = document.getElementById("staffTableWrap");
+  const searchInput = document.getElementById("staffSearchInput");
+  const roleSelect = document.getElementById("staffRoleSelect");
+  const statusSelect = document.getElementById("staffStatusSelect");
+  let timer = null;
+  function applyLiveFilter() {
+    const url = "{% url 'manage_staff' %}?" + new URLSearchParams(new FormData(form)).toString();
+    fetch(url).then(r => r.text()).then(html => {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const next = doc.getElementById("staffTableWrap");
+      if (next) wrap.innerHTML = next.innerHTML;
+      history.replaceState(null, "", url);
+    });
+  }
+  searchInput.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(applyLiveFilter, 200); });
+  roleSelect.addEventListener("change", applyLiveFilter);
+  statusSelect.addEventListener("change", applyLiveFilter);
+  form.addEventListener("submit", e => { e.preventDefault(); applyLiveFilter(); });
+})();
+</script>
 {% endblock %}
