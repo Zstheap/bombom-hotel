@@ -1728,10 +1728,14 @@ def delete_guest(request, user_id):
     guest = get_object_or_404(User, pk=user_id, is_staff=False)
     uname = guest.username
     if Booking.objects.filter(member=guest).exists():
+        guest.username = f"deleted_{guest.pk}_{uuid.uuid4().hex[:6]}"
+        guest.email = ""
+        guest.first_name = guest.last_name = ""
         guest.is_active = False
-        guest.save(update_fields=["is_active"])
-        log_staff_action(request.user, "Deactivated Guest Account", f"@{uname}", "Has booking history; deactivated")
-        messages.info(request, f"Guest @{uname} has booking history, so the account was deactivated.")
+        guest.set_unusable_password()
+        guest.save()
+        log_staff_action(request.user, "Deleted Guest Account", f"@{uname}", "Anonymized & closed (retained booking history)")
+        messages.success(request, f"Guest @{uname} has been deleted.")
     else:
         guest.delete()
         log_staff_action(request.user, "Deleted Guest Account", f"@{uname}", "Removed permanently")
@@ -1840,7 +1844,7 @@ def manage_members(request):
     account_filter = request.GET.get("account", "").strip()
     for u in User.objects.filter(is_staff=False, loyalty__isnull=True):
         LoyaltyAccount.objects.get_or_create(user=u)
-    qs = LoyaltyAccount.objects.filter(user__is_staff=False).select_related("user").order_by("-points", "user__username")
+    qs = LoyaltyAccount.objects.filter(user__is_staff=False).exclude(user__username__startswith="deleted_").exclude(user__username__startswith="closed_").select_related("user").order_by("-points", "user__username")
     if status_filter:
         qs = qs.filter(member_status=status_filter)
     if account_filter == "active":
@@ -1911,14 +1915,19 @@ def delete_member(request, user_id):
     guest = get_object_or_404(User, pk=user_id, is_staff=False)
     uname = guest.username
     if Booking.objects.filter(member=guest).exists():
+        guest.username = f"deleted_{guest.pk}_{uuid.uuid4().hex[:6]}"
+        guest.email = ""
+        guest.first_name = guest.last_name = ""
         guest.is_active = False
-        guest.save(update_fields=["is_active"])
+        guest.set_unusable_password()
+        guest.save()
         loyalty = getattr(guest, "loyalty", None)
         if loyalty:
+            loyalty.phone = loyalty.nationality = loyalty.address = loyalty.verified_email = ""
             loyalty.member_status = "SUSPENDED"
-            loyalty.save(update_fields=["member_status"])
-        log_staff_action(request.user, "Suspended / Deactivated Member", f"@{uname}", "Retained booking history")
-        messages.info(request, f"Member @{uname} suspended & deactivated (has booking records).")
+            loyalty.save()
+        log_staff_action(request.user, "Deleted Member", f"@{uname}", "Anonymized & closed (retained booking history)")
+        messages.success(request, f"Member @{uname} has been deleted.")
     else:
         guest.delete()
         log_staff_action(request.user, "Deleted Member", f"@{uname}", "Removed permanently")
