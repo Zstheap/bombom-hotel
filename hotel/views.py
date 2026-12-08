@@ -1633,7 +1633,7 @@ def toggle_guest_active(request, user_id):
     state = "Unblocked (Activated)" if guest.is_active else "Blocked (Deactivated)"
     log_staff_action(request.user, f"{state} Guest", f"@{guest.username}", f"is_active={guest.is_active}")
     messages.success(request, f"Guest @{guest.username} has been {state.lower()}.")
-    return redirect("manage_guests")
+    return redirect("manage_members")
 
 
 @staff_required("guests")
@@ -1656,7 +1656,7 @@ def add_guest(request):
         LoyaltyAccount.objects.create(user=user, phone=phone[:30])
         log_staff_action(request.user, "Added Guest Account", f"@{user.username}", user.email)
         messages.success(request, f"Guest account @{user.username} created.")
-    return redirect("manage_guests")
+    return redirect("manage_members")
 
 
 @staff_required("guests")
@@ -1685,7 +1685,7 @@ def edit_guest(request, user_id):
             loyalty.save()
             log_staff_action(request.user, "Modified Guest Profile", f"@{guest.username}", f"Active={is_active}")
             messages.success(request, f"Guest @{guest.username} updated.")
-            return redirect("manage_guests")
+            return redirect("manage_members")
     bookings = Booking.objects.filter(member=guest).select_related("room").order_by("-created_at")[:10]
     return render(request, "hotel/guest_edit.html", {"guest": guest, "loyalty": loyalty, "bookings": bookings})
 
@@ -1704,7 +1704,7 @@ def delete_guest(request, user_id):
         guest.delete()
         log_staff_action(request.user, "Deleted Guest Account", f"@{uname}", "Removed permanently")
         messages.success(request, f"Guest @{uname} deleted.")
-    return redirect("manage_guests")
+    return redirect("manage_members")
 
 
 # ==============================================================================
@@ -1805,19 +1805,29 @@ def cancel_payment(request, payment_id):
 def manage_members(request):
     q = request.GET.get("q", "").strip()
     status_filter = request.GET.get("status", "").strip()
-    # Ensure all non-staff users have a LoyaltyAccount
+    account_filter = request.GET.get("account", "").strip()
     for u in User.objects.filter(is_staff=False, loyalty__isnull=True):
         LoyaltyAccount.objects.get_or_create(user=u)
     qs = LoyaltyAccount.objects.filter(user__is_staff=False).select_related("user").order_by("-points", "user__username")
     if status_filter:
         qs = qs.filter(member_status=status_filter)
+    if account_filter == "active":
+        qs = qs.filter(user__is_active=True)
+    elif account_filter == "inactive":
+        qs = qs.filter(user__is_active=False)
     if q:
-        qs = qs.filter(Q(user__username__icontains=q) | Q(user__first_name__icontains=q) | Q(user__email__icontains=q))
+        qs = qs.filter(
+            Q(user__username__icontains=q)
+            | Q(user__first_name__icontains=q)
+            | Q(user__email__icontains=q)
+            | Q(phone__icontains=q)
+        )
     return render(request, "hotel/manage_members.html", {
         "members": qs,
         "status_choices": LoyaltyAccount.STATUS_CHOICES,
         "q": q,
         "status_filter": status_filter,
+        "account_filter": account_filter,
     })
 
 

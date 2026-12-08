@@ -1,49 +1,59 @@
 {% extends "hotel/admin_base.html" %}
-{% block title %}Membership Management | BOMBOM HOTEL{% endblock %}
+{% block title %}Members &amp; Guests | BOMBOM HOTEL{% endblock %}
 {% block admin_content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
   <div>
-    <h3 class="fw-bold mb-0">Membership Management</h3>
-    <p class="small text-muted mb-0">Assign member status &amp; points, search member list, modify status, or remove members</p>
+    <h3 class="fw-bold mb-0">Members &amp; Guest Management</h3>
+    <p class="small text-muted mb-0">Manage guest accounts, membership tiers &amp; points, block/unblock login, or remove accounts</p>
   </div>
-  <button class="btn btn-booking btn-sm fw-semibold" type="button" data-bs-toggle="modal" data-bs-target="#addMemberModal">+ Add / Assign Member Status</button>
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-outline-primary btn-sm fw-semibold" type="button" data-bs-toggle="modal" data-bs-target="#addMemberModal">+ Assign Status / Points</button>
+    <button class="btn btn-booking btn-sm fw-semibold" type="button" data-bs-toggle="modal" data-bs-target="#addGuestModal">+ Add New Guest</button>
+  </div>
 </div>
 
 <div class="card border-0 shadow-sm mb-3">
   <div class="card-body">
-    <form method="get" class="row g-2 align-items-end">
-      <div class="col-md-6">
-        <label class="form-label small fw-semibold">Search Member (Username / Name / Email)</label>
-        <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="e.g. alice, @gmail.com">
+    <form method="get" id="memberFilterForm" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold">Search (Username / Name / Email / Phone)</label>
+        <input class="form-control form-control-sm" name="q" id="memberSearchInput" value="{{ q }}" placeholder="e.g. alice, @gmail.com, +60">
       </div>
       <div class="col-md-3">
         <label class="form-label small fw-semibold">Member Status</label>
-        <select class="form-select form-select-sm" name="status">
-          <option value="">All Status</option>
+        <select class="form-select form-select-sm" name="status" id="memberStatusSelect">
+          <option value="">All Member Status</option>
           {% for code, label in status_choices %}
             <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
       </div>
-      <div class="col-md-3 d-flex gap-2">
-        <button class="btn btn-sm btn-booking flex-grow-1">Search</button>
-        <a class="btn btn-sm btn-outline-secondary" href="{% url 'manage_members' %}">Reset</a>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Login Access</label>
+        <select class="form-select form-select-sm" name="account" id="memberAccountSelect">
+          <option value="">All Accounts</option>
+          <option value="active" {% if account_filter == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if account_filter == 'inactive' %}selected{% endif %}>Blocked</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <a class="btn btn-sm btn-outline-secondary w-100" href="{% url 'manage_members' %}">Clear</a>
       </div>
     </form>
   </div>
 </div>
 
-<div class="card border-0 shadow-sm">
+<div class="card border-0 shadow-sm" id="membersTableWrap">
   <div class="table-responsive">
     <table class="table align-middle mb-0">
       <thead>
         <tr>
-          <th>Member</th>
-          <th>Tier</th>
-          <th>Wallet Points</th>
-          <th>Bookings</th>
+          <th>Member / Guest</th>
+          <th>Phone</th>
+          <th>Tier &amp; Points</th>
           <th>Member Status</th>
           <th>Modify Status</th>
+          <th>Login</th>
           <th>Actions</th>
         </tr>
       </thead>
@@ -54,9 +64,11 @@
             <div class="fw-bold">{{ m.user.first_name|default:m.user.username }}</div>
             <div class="small text-muted">@{{ m.user.username }} · {{ m.user.email|default:"No email" }}</div>
           </td>
-          <td><span class="badge bg-primary-subtle text-primary">{{ m.level_name }}</span></td>
-          <td class="fw-semibold">{{ m.points }} pts</td>
-          <td class="small">{{ m.lifetime_bookings }}</td>
+          <td class="small">{{ m.phone|default:"—" }}</td>
+          <td>
+            <span class="badge bg-primary-subtle text-primary">{{ m.level_name }}</span>
+            <div class="small fw-semibold mt-1">{{ m.points }} pts · {{ m.lifetime_bookings }} stay{{ m.lifetime_bookings|pluralize }}</div>
+          </td>
           <td>
             <span class="badge {% if m.member_status == 'VIP' %}bg-warning text-dark{% elif m.member_status == 'ACTIVE' %}bg-success{% else %}bg-secondary{% endif %}">
               {{ m.get_member_status_display }}
@@ -73,31 +85,70 @@
             </form>
           </td>
           <td>
-            <form method="post" action="{% url 'delete_member' m.user_id %}" onsubmit="return confirm('Delete or suspend member @{{ m.user.username }}?');">
-              {% csrf_token %}
-              <button class="btn btn-sm btn-outline-danger">Delete</button>
-            </form>
+            {% if m.user.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-danger">Blocked</span>{% endif %}
+          </td>
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'edit_guest' m.user_id %}">View / Edit</a>
+              <form method="post" action="{% url 'toggle_guest_active' m.user_id %}">
+                {% csrf_token %}
+                <button class="btn btn-sm {% if m.user.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+                  {% if m.user.is_active %}Block{% else %}Unblock{% endif %}
+                </button>
+              </form>
+              <form method="post" action="{% url 'delete_member' m.user_id %}" onsubmit="return confirm('Delete or suspend @{{ m.user.username }}?');">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="7" class="text-center text-muted py-4">No members found.</td></tr>
+        <tr><td colspan="7" class="text-center text-muted py-4">No matching members or guests found.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
 
+<!-- Add New Guest Modal -->
+<div class="modal fade" id="addGuestModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header nav-hotel text-white">
+        <h5 class="modal-title fw-bold">Add New Guest / Member</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="{% url 'add_guest' %}">
+        {% csrf_token %}
+        <div class="modal-body">
+          <div class="mb-2"><label class="form-label small fw-semibold">Username</label><input name="username" class="form-control form-control-sm" required></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Full Name</label><input name="first_name" class="form-control form-control-sm" required></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Email</label><input type="email" name="email" class="form-control form-control-sm" required></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Phone (Optional)</label><input name="phone" class="form-control form-control-sm" placeholder="+60 12-345 6789"></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Password (min 8 chars)</label><input type="password" name="password" class="form-control form-control-sm" minlength="8" required></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-booking btn-sm fw-semibold">Create Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Assign Member Status / Points Modal -->
 <div class="modal fade" id="addMemberModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header nav-hotel text-white">
-        <h5 class="modal-title fw-bold">Add / Assign Member Status</h5>
+        <h5 class="modal-title fw-bold">Assign Member Status / Points</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form method="post" action="{% url 'add_member_status' %}">
         {% csrf_token %}
         <div class="modal-body">
-          <div class="mb-2"><label class="form-label small fw-semibold">Guest Username</label><input name="username" class="form-control form-control-sm" placeholder="e.g. alice" required></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Member Username</label><input name="username" class="form-control form-control-sm" placeholder="e.g. alice" required></div>
           <div class="mb-2">
             <label class="form-label small fw-semibold">Member Status</label>
             <select name="member_status" class="form-select form-select-sm">
@@ -116,4 +167,28 @@
     </div>
   </div>
 </div>
+
+<script>
+(function() {
+  const form = document.getElementById("memberFilterForm");
+  const wrap = document.getElementById("membersTableWrap");
+  const searchInput = document.getElementById("memberSearchInput");
+  const statusSelect = document.getElementById("memberStatusSelect");
+  const accountSelect = document.getElementById("memberAccountSelect");
+  let timer = null;
+  function applyLiveFilter() {
+    const url = "{% url 'manage_members' %}?" + new URLSearchParams(new FormData(form)).toString();
+    fetch(url).then(r => r.text()).then(html => {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const next = doc.getElementById("membersTableWrap");
+      if (next) wrap.innerHTML = next.innerHTML;
+      history.replaceState(null, "", url);
+    });
+  }
+  searchInput.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(applyLiveFilter, 200); });
+  statusSelect.addEventListener("change", applyLiveFilter);
+  accountSelect.addEventListener("change", applyLiveFilter);
+  form.addEventListener("submit", e => { e.preventDefault(); applyLiveFilter(); });
+})();
+</script>
 {% endblock %}
