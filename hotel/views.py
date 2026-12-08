@@ -1140,7 +1140,7 @@ def forgot_password(request):
             }
             if user:
                 emails.send_password_reset_otp(user, otp)
-            messages.info(request, "If an account with that email exists, a 6-digit OTP has been sent (check your email or server console).")
+            request.session["otp_popup"] = True
             return redirect("reset_password_otp")
     else:
         form = ForgotPasswordForm()
@@ -1177,15 +1177,23 @@ def reset_password_otp(request):
                     request.session.pop("pwd_reset", None)
                     messages.error(request, "Account not found.")
                     return redirect("forgot_password")
-                user.set_password(form.cleaned_data["new_password1"])
-                user.save()
-                request.session.pop("pwd_reset", None)
-                cache.delete(guess_key)
-                messages.success(request, "Password reset successful! You can now sign in with your new password.")
-                return redirect("login")
+                if user.check_password(form.cleaned_data["new_password1"]):
+                    form.add_error("new_password1", "New password must be different from your current password.")
+                else:
+                    user.set_password(form.cleaned_data["new_password1"])
+                    user.save()
+                    request.session.pop("pwd_reset", None)
+                    cache.delete(guess_key)
+                    messages.success(request, "Password reset successful! You can now sign in with your new password.")
+                    return redirect("login")
     else:
         form = ResetPasswordOTPForm()
-    return render(request, "registration/reset_password_otp.html", {"form": form, "email": data.get("email")})
+    otp_popup = request.session.pop("otp_popup", False)
+    return render(request, "registration/reset_password_otp.html", {
+        "form": form,
+        "email": data.get("email"),
+        "otp_popup": otp_popup,
+    })
 
 
 class ThrottledLoginView(LoginView):
