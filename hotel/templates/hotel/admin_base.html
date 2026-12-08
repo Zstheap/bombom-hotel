@@ -38,6 +38,7 @@
           {% if staff_caps.rooms_view %}<a class="side-link {% if 'room' in request.resolver_match.url_name and request.resolver_match.url_name != 'room_calendar' %}active{% endif %}" href="{% url 'manage_rooms' %}">🛏 Rooms &amp; Gallery</a>{% endif %}
           <a class="side-link {% if 'staff' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'manage_staff' %}">👥 Staffs</a>
           {% if staff_caps.audit %}<a class="side-link {% if 'audit' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'manage_audit' %}">🛡 Audit Trail</a>{% endif %}
+          {% if staff_caps.reviews %}<a class="side-link {% if request.resolver_match.url_name == 'manage_reviews' %}active{% endif %}" href="{% url 'manage_reviews' %}">⭐ Reviews</a>{% endif %}
           {% if staff_caps.promos %}<a class="side-link {% if request.resolver_match.url_name == 'manage_promos' %}active{% endif %}" href="{% url 'manage_promos' %}">🏷 Promo Codes</a>{% endif %}
           {% if staff_caps.reports %}<a class="side-link" href="{% url 'admin_report' %}">⬇ CSV Report</a>{% endif %}
           {% if staff_caps.reminders %}<form method="post" action="{% url 'admin_send_reminders' %}" class="mt-1">{% csrf_token %}

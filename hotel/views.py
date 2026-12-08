@@ -1312,9 +1312,13 @@ def delete_review(request, review_id):
     if request.method == "POST":
         if review.member == request.user or has_cap(request.user, "reviews"):
             review.delete()
+            if request.user.is_staff:
+                log_staff_action(request.user, "Deleted Review", f"Review #{review_id}", f"Room #{room_id}")
             messages.success(request, "Review deleted.")
         else:
             messages.error(request, "You do not have permission to delete this review.")
+    if request.POST.get("next") == "manage_reviews" or request.user.is_staff:
+        return redirect("manage_reviews")
     return redirect("book_room", room_id=room_id)
 
 
@@ -1974,3 +1978,35 @@ def purge_audit_logs(request):
         updated = StaffActivityLog.objects.filter(created_at__lt=cutoff).exclude(review_status="ARCHIVED").update(review_status="ARCHIVED")
         messages.info(request, f"Archived {updated} log(s) older than 30 days.")
     return redirect("manage_audit")
+
+
+# ==============================================================================
+# Admin Guest Reviews Management
+# ==============================================================================
+@staff_required("reviews")
+def manage_reviews(request):
+    q = request.GET.get("q", "").strip()
+    rating_filter = request.GET.get("rating", "").strip()
+    qs = Review.objects.select_related("room", "room__room_type", "member", "booking").order_by("-created_at")
+    if rating_filter.isdigit() and 1 <= int(rating_filter) <= 5:
+        qs = qs.filter(rating=int(rating_filter))
+    if q:
+        qs = qs.filter(
+            Q(room__number__icontains=q)
+            | Q(room__room_type__name__icontains=q)
+            | Q(member__username__icontains=q)
+            | Q(member__first_name__icontains=q)
+            | Q(comment__icontains=q)
+        )
+    all_reviews = Review.objects.all()
+    total_reviews = all_reviews.count()
+    avg_rating = round(sum(r.rating for r in all_reviews) / total_reviews, 1) if total_reviews else None
+    five_star_count = all_reviews.filter(rating=5).count()
+    return render(request, "hotel/manage_reviews.html", {
+        "reviews": qs,
+        "q": q,
+        "rating_filter": rating_filter,
+        "total_reviews": total_reviews,
+        "avg_rating": avg_rating,
+        "five_star_count": five_star_count,
+    })

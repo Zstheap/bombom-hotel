@@ -54,6 +54,7 @@ urlpatterns = [
     path("admin-panel/promos/<int:promo_id>/toggle/", views.toggle_promo, name="toggle_promo"),
     path("admin-panel/promos/<int:promo_id>/delete/", views.delete_promo, name="delete_promo"),
     path("reviews/<int:review_id>/delete/", views.delete_review, name="delete_review"),
+    path("admin-panel/reviews/", views.manage_reviews, name="manage_reviews"),
     path("admin-panel/booking/<int:booking_id>/", views.admin_booking, name="admin_booking"),
     path("admin-panel/booking/<int:booking_id>/edit/", views.edit_booking_admin, name="edit_booking_admin"),
     path("admin-panel/rooms/<int:room_id>/restore/", views.restore_room, name="restore_room"),

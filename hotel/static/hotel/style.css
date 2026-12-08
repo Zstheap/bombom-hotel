@@ -333,3 +333,67 @@ main.container {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* === BOMBOM Admin Dashboard Global UI Polish === */
+.admin-shell {
+  padding-top: 4px;
+}
+.admin-sidebar {
+  background: linear-gradient(180deg, #0b192c 0%, #0f2544 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 18px 14px;
+}
+@media (min-width: 992px) {
+  .admin-sidebar {
+    position: sticky;
+    top: 18px;
+  }
+}
+.admin-sidebar .side-link.active {
+  background: linear-gradient(90deg, #006ce4 0%, #0057b8 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 108, 228, 0.35);
+}
+.admin-shell .card {
+  border-radius: 14px;
+  border: 1px solid rgba(0, 53, 128, 0.08) !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05) !important;
+}
+[data-bs-theme="dark"] .admin-shell .card {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+.admin-kpi-card {
+  border-radius: 14px;
+  border: 1px solid rgba(0, 53, 128, 0.08);
+  border-top: 3px solid #006ce4;
+  padding: 16px 18px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+.admin-kpi-value {
+  font-size: 1.38rem;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+.admin-shell .table thead th {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  background-color: rgba(0, 53, 128, 0.03);
+  border-bottom-width: 1px;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+[data-bs-theme="dark"] .admin-shell .table thead th {
+  color: #94a3b8;
+  background-color: rgba(255, 255, 255, 0.03);
+}
+.admin-shell .table tbody td {
+  padding-top: 0.8rem;
+  padding-bottom: 0.8rem;
+}
+.admin-shell .table tbody tr:hover {
+  background-color: rgba(0, 108, 228, 0.03);
+}

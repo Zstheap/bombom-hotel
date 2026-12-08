@@ -1,0 +1,135 @@
+{% extends "hotel/admin_base.html" %}
+{% block title %}Guest Reviews | BOMBOM HOTEL{% endblock %}
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h3 class="fw-bold mb-0">Guest Reviews &amp; Ratings</h3>
+    <p class="small text-muted mb-0">Inspect verified guest ratings, read comments, and moderate reviews</p>
+  </div>
+  {% if staff_caps.dashboard %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'admin_dashboard' %}">Back to Dashboard</a>
+  {% endif %}
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="admin-kpi-card">
+      <div class="text-muted small">Overall Rating</div>
+      <div class="fw-bold fs-3 mt-1">{% if avg_rating %}★ {{ avg_rating }} / 5.0{% else %}—{% endif %}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="admin-kpi-card">
+      <div class="text-muted small">Total Reviews</div>
+      <div class="fw-bold fs-3 mt-1">{{ total_reviews }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="admin-kpi-card">
+      <div class="text-muted small">5-Star Reviews</div>
+      <div class="fw-bold fs-3 mt-1 text-warning">{{ five_star_count }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" id="reviewFilterForm" class="row g-2 align-items-end">
+      <div class="col-md-7">
+        <label class="form-label small fw-semibold">Search (Room / Guest / Comment)</label>
+        <input class="form-control form-control-sm" name="q" id="reviewSearchInput" value="{{ q }}" placeholder="e.g. S102, alice, clean">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Star Rating</label>
+        <select class="form-select form-select-sm" name="rating" id="reviewRatingSelect">
+          <option value="">All Ratings</option>
+          <option value="5" {% if rating_filter == '5' %}selected{% endif %}>★★★★★ (5 Stars)</option>
+          <option value="4" {% if rating_filter == '4' %}selected{% endif %}>★★★★ (4 Stars)</option>
+          <option value="3" {% if rating_filter == '3' %}selected{% endif %}>★★★ (3 Stars)</option>
+          <option value="2" {% if rating_filter == '2' %}selected{% endif %}>★★ (2 Stars)</option>
+          <option value="1" {% if rating_filter == '1' %}selected{% endif %}>★ (1 Star)</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <a class="btn btn-sm btn-outline-secondary w-100" href="{% url 'manage_reviews' %}">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm" id="reviewsTableWrap">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Guest</th>
+          <th>Room</th>
+          <th>Rating</th>
+          <th>Comment</th>
+          <th>Booking</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reviews %}
+        <tr>
+          <td class="small text-muted">{{ r.created_at|date:"Y-m-d" }}</td>
+          <td>
+            <div class="fw-semibold">{{ r.member.first_name|default:r.member.username }}</div>
+            <div class="small text-muted">@{{ r.member.username }}</div>
+          </td>
+          <td>
+            <div class="fw-semibold">Room {{ r.room.number }}</div>
+            <div class="small text-muted">{{ r.room.room_type.name }}</div>
+          </td>
+          <td>
+            <span class="text-warning fw-bold">
+              {% if r.rating == 5 %}★★★★★{% elif r.rating == 4 %}★★★★{% elif r.rating == 3 %}★★★{% elif r.rating == 2 %}★★{% else %}★{% endif %}
+            </span>
+            <span class="small text-muted ms-1">({{ r.rating }}/5)</span>
+          </td>
+          <td class="small" style="max-width:300px;">{{ r.comment|default:"No written comment." }}</td>
+          <td class="small">
+            {% if r.booking_id %}
+              <a class="text-decoration-none fw-semibold" href="{% url 'booking_detail' r.booking_id %}?from=reservations">#{{ r.booking_id }}</a>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            <form method="post" action="{% url 'delete_review' r.id %}" onsubmit="return confirm('Delete this review by @{{ r.member.username }}?');">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="manage_reviews">
+              <button class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No guest reviews found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function() {
+  const form = document.getElementById("reviewFilterForm");
+  const wrap = document.getElementById("reviewsTableWrap");
+  const searchInput = document.getElementById("reviewSearchInput");
+  const ratingSelect = document.getElementById("reviewRatingSelect");
+  let timer = null;
+  function applyLiveFilter() {
+    const url = "{% url 'manage_reviews' %}?" + new URLSearchParams(new FormData(form)).toString();
+    fetch(url).then(r => r.text()).then(html => {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const next = doc.getElementById("reviewsTableWrap");
+      if (next) wrap.innerHTML = next.innerHTML;
+      history.replaceState(null, "", url);
+    });
+  }
+  searchInput.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(applyLiveFilter, 200); });
+  ratingSelect.addEventListener("change", applyLiveFilter);
+  form.addEventListener("submit", e => { e.preventDefault(); applyLiveFilter(); });
+})();
+</script>
+{% endblock %}
