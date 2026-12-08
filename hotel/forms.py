@@ -1,7 +1,7 @@
 from datetime import timedelta
 from decimal import Decimal
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.utils import timezone
@@ -298,3 +298,12 @@ class RoomTypeForm(forms.ModelForm):
     class Meta:
         model = RoomType
         fields = ["name", "price", "capacity", "star_rating", "amenities", "description"]
+
+
+class CustomPasswordChangeForm(PasswordChangeForm):
+    def clean_new_password1(self):
+        new_pw = super().clean_new_password1()
+        old_pw = self.cleaned_data.get("old_password")
+        if old_pw and new_pw and old_pw == new_pw:
+            raise forms.ValidationError("New password must be different from your current password.")
+        return new_pw

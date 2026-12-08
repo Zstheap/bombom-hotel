@@ -266,8 +266,12 @@ body, .card, .search-bar-inner, .stat-card, .admin-kpi-card {
   transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
 }
 
+@keyframes bombomFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 main.container {
-  animation: bombomFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bombomFadeIn 0.22s ease;
 }
 
 .alert {

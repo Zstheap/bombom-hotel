@@ -1,5 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Personal Details | BOMBOM HOTEL
+{% block title %}Personal Details | BOMBOM HOTEL{% endblock %}
+{% block hero %}
+<section class="nav-hotel text-white py-2 border-top border-white border-opacity-10">
+  <div class="container small">
+    <a class="text-white text-decoration-underline" href="{% url 'profile' %}">My account</a>
+    <span class="mx-1">&gt;</span>
+    <span>Personal details</span>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
 <!-- Delete Account Confirmation Modal -->
 <div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -22,18 +33,6 @@
     </div>
   </div>
 </div>
-{% endblock %}
-{% block hero %}
-<section class="nav-hotel text-white py-2 border-top border-white border-opacity-10">
-  <div class="container small">
-    <a class="text-white text-decoration-underline" href="{% url 'profile' %}">My account</a>
-    <span class="mx-1">&gt;</span>
-    <span>Personal details</span>
-  </div>
-</section>
-{% endblock %}
-
-{% block content %}
 <div class="row justify-content-center">
   <div class="col-lg-9">
     <div class="card border-0 shadow-sm">
@@ -142,7 +141,7 @@
             <form method="post" class="d-flex gap-2">
               {% csrf_token %}
               <input type="hidden" name="field" value="phone">
-              <input type="text" name="value" class="form-control form-control-sm" value="{{ loyalty.phone }}" placeholder="+60 12-345 6789">
+              <input type="tel" name="value" class="form-control form-control-sm" value="{{ loyalty.phone }}" placeholder="+60 12-345 6789" pattern="[0-9+\-\s()]{8,20}" title="Enter 8–15 digits (e.g. +60 12-345 6789)">
               <button class="btn btn-booking btn-sm px-3">Save</button>
             </form>
           </div>

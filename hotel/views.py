@@ -12,7 +12,7 @@ from django.contrib import messages
 import secrets
 import time
 from django.contrib.auth import login, logout, update_session_auth_hash
-from django.contrib.auth.forms import PasswordChangeForm
+from .forms import CustomPasswordChangeForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.utils.crypto import constant_time_compare, salted_hmac
@@ -237,9 +237,19 @@ def edit_profile(request):
                 request.user.save(update_fields=["email"])
                 messages.success(request, "Email address updated.")
         elif field == "phone":
-            loyalty.phone = val[:30]
-            loyalty.save(update_fields=["phone"])
-            messages.success(request, "Phone number updated.")
+            import re
+            if not val:
+                loyalty.phone = ""
+                loyalty.save(update_fields=["phone"])
+                messages.success(request, "Phone number cleared.")
+            else:
+                digits = re.sub(r"\D", "", val)
+                if not re.fullmatch(r"[0-9+\-\s()]+", val) or not (8 <= len(digits) <= 15):
+                    messages.error(request, "Please enter a valid phone number (8–15 digits, e.g. +60 12-345 6789).")
+                else:
+                    loyalty.phone = val[:30]
+                    loyalty.save(update_fields=["phone"])
+                    messages.success(request, "Phone number updated.")
         elif field == "date_of_birth":
             if not val:
                 loyalty.date_of_birth = None
@@ -1483,12 +1493,12 @@ def stripe_success(request, booking_id):
 @login_required
 def change_password(request):
     if request.method == "POST":
-        form = PasswordChangeForm(request.user, request.POST)
+        form = CustomPasswordChangeForm(request.user, request.POST)
         if form.is_valid():
             user = form.save()
             update_session_auth_hash(request, user)
             messages.success(request, "Your password has been changed successfully.")
             return redirect("edit_profile")
     else:
-        form = PasswordChangeForm(request.user)
+        form = CustomPasswordChangeForm(request.user)
     return render(request, "hotel/change_password.html", {"form": form})
