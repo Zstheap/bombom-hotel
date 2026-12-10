@@ -1,5 +1,6 @@
 import json
 import logging
+import time
 import urllib.error
 import urllib.request
 
@@ -12,33 +13,76 @@ SALT = "hotel.verify-email"
 logger = logging.getLogger(__name__)
 
 
-def _deliver_email(recipient, subject, body):
-    brevo_key = getattr(settings, "BREVO_API_KEY", "")
-    if brevo_key:
-        payload = json.dumps({
-            "sender": {"name": getattr(settings, "HOTEL_NAME", "BOMBOM HOTEL"), "email": settings.DEFAULT_FROM_EMAIL},
-            "to": [{"email": recipient}],
-            "subject": subject,
-            "textContent": body,
-        }).encode("utf-8")
-        req = urllib.request.Request(
-            "https://api.brevo.com/v3/smtp/email",
-            data=payload,
-            headers={
-                "api-key": brevo_key,
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-            },
-            method="POST",
-        )
+def _post_json(url, headers, data_dict, provider_name):
+    payload = json.dumps(data_dict).encode("utf-8")
+    req_headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "BombomHotel/1.0",
+        **headers,
+    }
+    last_exc = None
+    for attempt in range(3):
+        req = urllib.request.Request(url, data=payload, headers=req_headers, method="POST")
         try:
             with urllib.request.urlopen(req, timeout=10) as resp:
                 if 200 <= resp.status < 300:
                     return True
-                raise OSError(f"Brevo API returned status {resp.status}")
+                raise OSError(f"{provider_name} API returned status {resp.status}")
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")
-            raise OSError(f"Brevo HTTP {exc.code}: {detail}") from exc
+            last_exc = OSError(f"{provider_name} HTTP {exc.code}: {detail}")
+            if exc.code in (502, 503, 504) and attempt < 2:
+                time.sleep(0.8 * (attempt + 1))
+                continue
+            raise last_exc from exc
+        except urllib.error.URLError as exc:
+            last_exc = OSError(f"{provider_name} network error: {exc.reason}")
+            if attempt < 2:
+                time.sleep(0.8 * (attempt + 1))
+                continue
+            raise last_exc from exc
+    raise last_exc
+
+
+def _deliver_email(recipient, subject, body):
+    resend_key = getattr(settings, "RESEND_API_KEY", "")
+    brevo_key = getattr(settings, "BREVO_API_KEY", "")
+    hotel_name = getattr(settings, "HOTEL_NAME", "BOMBOM HOTEL")
+
+    if brevo_key:
+        try:
+            return _post_json(
+                "https://api.brevo.com/v3/smtp/email",
+                {"api-key": brevo_key},
+                {
+                    "sender": {"name": hotel_name, "email": settings.DEFAULT_FROM_EMAIL},
+                    "to": [{"email": recipient}],
+                    "subject": subject,
+                    "textContent": body,
+                },
+                "Brevo",
+            )
+        except OSError:
+            if not resend_key:
+                raise
+
+    if resend_key:
+        from_addr = settings.DEFAULT_FROM_EMAIL
+        if "@" not in from_addr or from_addr.endswith("@gmail.com"):
+            # Resend free tier allows onboarding@resend.dev without custom domain DNS
+            from_addr = "BOMBOM HOTEL <onboarding@resend.dev>"
+        return _post_json(
+            "https://api.resend.com/emails",
+            {"Authorization": f"Bearer {resend_key}"},
+            {
+                "from": from_addr,
+                "to": [recipient],
+                "subject": subject,
+                "text": body,
+            },
+            "Resend",
+        )
 
     sent = send_mail(
         subject=subject,
