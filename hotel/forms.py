@@ -1,9 +1,11 @@
+import re
 from datetime import timedelta
 from decimal import Decimal
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
+from django.core.validators import validate_email
 from django.utils import timezone
 from .models import Booking, Room, RoomType, BlockedDate, Payment, Review, PromoCode, StaffProfile
 
@@ -161,11 +163,23 @@ class PaymentForm(forms.Form):
         return data
 
 
+def _validate_optional_phone(phone):
+    phone = (phone or "").strip()
+    if not phone:
+        return ""
+    digits = "".join(ch for ch in phone if ch.isdigit())
+    if not re.fullmatch(r"[0-9+\-\s()]+", phone) or not (8 <= len(digits) <= 15):
+        raise forms.ValidationError("Please enter a valid phone number (8–15 digits, e.g. +60 12-345 6789).")
+    return phone
+
+
 class RoomForm(forms.ModelForm):
     custom_price = forms.DecimalField(
         max_digits=8, decimal_places=2, required=False,
+        min_value=Decimal("0.01"),
         label="Price per night (RM)",
-        help_text="Leave blank to use the Room Type default price.",
+        help_text="Leave blank to use the Room Type default price. Must be greater than RM 0.00.",
+        widget=forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
     )
     amenities_selected = forms.MultipleChoiceField(
         choices=[(name, name) for name, _ in Room.AMENITY_CHOICES],
@@ -188,6 +202,18 @@ class RoomForm(forms.ModelForm):
             self.fields["amenities_selected"].initial = [
                 "Wi-Fi in Public Areas", "Private parking - Free", "Restaurant"
             ]
+
+    def clean_number(self):
+        num = self.cleaned_data["number"].strip()
+        if not num:
+            raise forms.ValidationError("Room number is required.")
+        return num
+
+    def clean_custom_price(self):
+        price = self.cleaned_data.get("custom_price")
+        if price is not None and price <= Decimal("0"):
+            raise forms.ValidationError("Price per night must be greater than RM 0.00.")
+        return price
 
     def save(self, commit=True):
         room = super().save(commit=False)
@@ -257,11 +283,21 @@ class StaffCreateForm(forms.Form):
             raise forms.ValidationError("This username is already taken.")
         return u
 
+    def clean_first_name(self):
+        name = self.cleaned_data["first_name"].strip()
+        if not name:
+            raise forms.ValidationError("Full name is required.")
+        return name
+
     def clean_email(self):
         e = self.cleaned_data["email"].strip().lower()
+        validate_email(e)
         if User.objects.filter(email__iexact=e).exists():
             raise forms.ValidationError("This email is already registered.")
         return e
+
+    def clean_phone(self):
+        return _validate_optional_phone(self.cleaned_data.get("phone"))
 
 
 class StaffEditForm(forms.Form):
@@ -271,6 +307,20 @@ class StaffEditForm(forms.Form):
     department = forms.CharField(max_length=80)
     phone = forms.CharField(max_length=30, required=False)
     is_active = forms.BooleanField(required=False, label="Active Staff Account")
+
+    def clean_first_name(self):
+        name = self.cleaned_data["first_name"].strip()
+        if not name:
+            raise forms.ValidationError("Full name is required.")
+        return name
+
+    def clean_email(self):
+        e = self.cleaned_data["email"].strip().lower()
+        validate_email(e)
+        return e
+
+    def clean_phone(self):
+        return _validate_optional_phone(self.cleaned_data.get("phone"))
 
 
 class ForgotPasswordForm(forms.Form):
@@ -310,6 +360,23 @@ class RoomTypeForm(forms.ModelForm):
     class Meta:
         model = RoomType
         fields = ["name", "price", "capacity", "star_rating", "amenities", "description"]
+        widgets = {
+            "price": forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
+            "capacity": forms.NumberInput(attrs={"min": "1"}),
+            "star_rating": forms.NumberInput(attrs={"min": "1", "max": "5"}),
+        }
+
+    def clean_price(self):
+        price = self.cleaned_data.get("price")
+        if price is None or price <= Decimal("0"):
+            raise forms.ValidationError("Price must be greater than RM 0.00.")
+        return price
+
+    def clean_capacity(self):
+        cap = self.cleaned_data.get("capacity")
+        if cap is None or cap < 1:
+            raise forms.ValidationError("Capacity must be at least 1 guest.")
+        return cap
 
 
 class CustomPasswordChangeForm(PasswordChangeForm):

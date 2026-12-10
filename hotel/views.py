@@ -1668,6 +1668,23 @@ def toggle_guest_active(request, user_id):
     return redirect("manage_members")
 
 
+def _is_valid_email_str(val):
+    if not val or len(val) > 254:
+        return False
+    try:
+        validate_email(val)
+        return True
+    except ValidationError:
+        return False
+
+
+def _is_valid_phone_str(val):
+    if not val:
+        return True
+    digits = "".join(ch for ch in val if ch.isdigit())
+    return bool(re.fullmatch(r"[0-9+\-\s()]+", val)) and (8 <= len(digits) <= 15)
+
+
 @staff_required("guests")
 @require_POST
 def add_guest(request):
@@ -1679,6 +1696,10 @@ def add_guest(request):
 
     if not username or not email or len(password) < 8:
         messages.error(request, "Username, email, and a password (at least 8 chars) are required.")
+    elif not _is_valid_email_str(email):
+        messages.error(request, "Please enter a valid email address (e.g. name@example.com).")
+    elif not _is_valid_phone_str(phone):
+        messages.error(request, "Please enter a valid phone number (8–15 digits, e.g. +60 12-345 6789).")
     elif User.objects.filter(username__iexact=username).exists():
         messages.error(request, "That username is already taken.")
     elif User.objects.filter(email__iexact=email).exists():
@@ -1703,12 +1724,31 @@ def edit_guest(request, user_id):
         address = request.POST.get("address", "").strip()
         is_active = request.POST.get("is_active") == "on"
 
-        if email and User.objects.filter(email__iexact=email).exclude(pk=guest.pk).exists():
+        has_error = False
+        if not first_name:
+            messages.error(request, "Full name is required.")
+            has_error = True
+        if not _is_valid_email_str(email):
+            messages.error(request, "Please enter a valid email address (e.g. name@example.com).")
+            has_error = True
+        elif User.objects.filter(email__iexact=email).exclude(pk=guest.pk).exists():
             messages.error(request, "This email is already used by another account.")
+            has_error = True
+        if not _is_valid_phone_str(phone):
+            messages.error(request, "Please enter a valid phone number (8–15 digits, e.g. +60 12-345 6789).")
+            has_error = True
+
+        if has_error:
+            # Keep submitted values in memory for re-rendering without saving
+            guest.first_name = first_name
+            guest.email = email
+            guest.is_active = is_active
+            loyalty.phone = phone
+            loyalty.nationality = nationality
+            loyalty.address = address
         else:
             guest.first_name = first_name[:150]
-            if email:
-                guest.email = email
+            guest.email = email
             guest.is_active = is_active
             guest.save()
             loyalty.phone = phone[:30]

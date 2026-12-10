@@ -16,9 +16,9 @@
         <h5 class="fw-bold mb-3">Modify Guest Details</h5>
         <form method="post">
           {% csrf_token %}
-          <div class="mb-3"><label class="form-label small fw-semibold">Full Name</label><input name="first_name" class="form-control form-control-sm" value="{{ guest.first_name }}"></div>
-          <div class="mb-3"><label class="form-label small fw-semibold">Email</label><input type="email" name="email" class="form-control form-control-sm" value="{{ guest.email }}"></div>
-          <div class="mb-3"><label class="form-label small fw-semibold">Phone</label><input name="phone" class="form-control form-control-sm" value="{{ loyalty.phone }}"></div>
+          <div class="mb-3"><label class="form-label small fw-semibold">Full Name</label><input name="first_name" class="form-control form-control-sm" value="{{ guest.first_name }}" required maxlength="150"></div>
+          <div class="mb-3"><label class="form-label small fw-semibold">Email</label><input type="email" name="email" class="form-control form-control-sm" value="{{ guest.email }}" required placeholder="name@example.com"></div>
+          <div class="mb-3"><label class="form-label small fw-semibold">Phone</label><input name="phone" class="form-control form-control-sm" value="{{ loyalty.phone }}" placeholder="e.g. +60 12-345 6789"></div>
           <div class="mb-3"><label class="form-label small fw-semibold">Nationality</label><input name="nationality" class="form-control form-control-sm" value="{{ loyalty.nationality }}"></div>
           <div class="mb-3"><label class="form-label small fw-semibold">Address</label><input name="address" class="form-control form-control-sm" value="{{ loyalty.address }}"></div>
           <div class="form-check mb-3">
