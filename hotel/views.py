@@ -1,5 +1,6 @@
 import base64
 import csv
+import re
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
