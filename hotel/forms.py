@@ -380,9 +380,11 @@ class RoomTypeForm(forms.ModelForm):
 
 
 class CustomPasswordChangeForm(PasswordChangeForm):
-    def clean_new_password2(self):
-        new_pw2 = super().clean_new_password2()
-        old_pw = self.cleaned_data.get("old_password")
-        if old_pw and new_pw2 and old_pw == new_pw2:
+    def clean(self):
+        cleaned_data = super().clean()
+        old_pw = cleaned_data.get("old_password")
+        new_pw1 = cleaned_data.get("new_password1")
+        new_pw2 = cleaned_data.get("new_password2")
+        if old_pw and (new_pw1 == old_pw or new_pw2 == old_pw):
             raise forms.ValidationError("New password must be different from your current password.")
-        return new_pw2
+        return cleaned_data
