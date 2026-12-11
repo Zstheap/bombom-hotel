@@ -81,7 +81,6 @@ if CLOUDINARY_URL.startswith("cloudinary://") and not (CLOUDINARY_CLOUD_NAME and
 
 USE_CLOUDINARY = bool(CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET)
 if USE_CLOUDINARY:
-    INSTALLED_APPS += ["cloudinary_storage", "cloudinary"]
     CLOUDINARY_STORAGE = {
         "CLOUD_NAME": CLOUDINARY_CLOUD_NAME,
         "API_KEY": CLOUDINARY_API_KEY,
@@ -90,7 +89,7 @@ if USE_CLOUDINARY:
 
 STORAGES = {
     "default": {
-        "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage"
+        "BACKEND": "hotel.storage.CloudinaryMediaStorage"
         if USE_CLOUDINARY
         else "django.core.files.storage.FileSystemStorage"
     },
