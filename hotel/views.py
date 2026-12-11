@@ -860,7 +860,10 @@ def delete_room_image(request, image_id):
     gi = get_object_or_404(RoomImage, pk=image_id)
     room_id = gi.room_id
     if request.method == "POST":
-        gi.image.delete(save=False)
+        try:
+            gi.image.delete(save=False)
+        except Exception:
+            pass
         gi.delete()
         messages.success(request, "Gallery photo removed.")
     return redirect("edit_room", room_id=room_id)
@@ -1099,7 +1102,10 @@ def delete_account(request):
             loyalty = LoyaltyAccount.objects.filter(user=user).first()
             if loyalty:
                 if loyalty.avatar:
-                    loyalty.avatar.delete(save=False)
+                    try:
+                        loyalty.avatar.delete(save=False)
+                    except Exception:
+                        pass
                 loyalty.avatar = None
                 loyalty.phone = loyalty.nationality = loyalty.gender = loyalty.address = ""
                 loyalty.verified_email = ""
